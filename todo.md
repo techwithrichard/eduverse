@@ -92,13 +92,13 @@ Generated from `requirements.md`. Track all development work here. Use `[ ]` / `
 
 ## 5. Real-time (Socket.io)
 
-- [ ] WebSocket server (e.g. alongside Express or Next.js)
-- [ ] `WebSocket /ws/classroom/:classId` — classroom session
-- [ ] `WebSocket /ws/notifications/:userId` — push notifications
-- [ ] Events: `classroom:start`, `classroom:join`
-- [ ] Events: `code:update` (with OT or sync strategy)
-- [ ] Teacher: `teacher:spotlight`, `teacher:freeze`, `teacher:push-code`
-- [ ] Presence/cursors for collaboration (foundation for IDE)
+- [x] WebSocket server (e.g. alongside Express or Next.js)
+- [x] `WebSocket /ws/classroom/:classId` — classroom session
+- [x] `WebSocket /ws/notifications/:userId` — push notifications
+- [x] Events: `classroom:start`, `classroom:join`
+- [x] Events: `code:update` (with OT or sync strategy)
+- [x] Teacher: `teacher:spotlight`, `teacher:freeze`, `teacher:push-code`
+- [x] Presence/cursors for collaboration (foundation for IDE)
 
 ---
 
