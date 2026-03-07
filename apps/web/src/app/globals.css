@@ -8,6 +8,9 @@
   --accent: 210 40% 96%;
   --secondary: 210 40% 96%;
   --muted: 210 40% 96%;
+  --border: 214 32% 91%;
+  --card: 0 0% 100%;
+  --input: 214 32% 91%;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -17,5 +20,8 @@
     --accent: 217 33% 17%;
     --secondary: 217 33% 17%;
     --muted: 217 33% 17%;
+    --border: 217 33% 17%;
+    --card: 222 47% 14%;
+    --input: 217 33% 17%;
   }
 }

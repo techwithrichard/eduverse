@@ -106,22 +106,22 @@ Generated from `requirements.md`. Track all development work here. Use `[ ]` / `
 
 ### 6.1 Layout & Shell
 
-- [ ] Collapsible sidebar navigation
-- [ ] Header: logo, global search, notifications, user menu
-- [ ] Routes: Dashboard, Users, Academic, Competitions, Reports, Settings
+- [x] Collapsible sidebar navigation
+- [x] Header: logo, global search, notifications, user menu
+- [x] Routes: Dashboard, Users, Academic, Competitions, Reports, Settings
 
 ### 6.2 Dashboard Page (`/admin/dashboard`)
 
-- [ ] Stat cards: Students, Teachers, Classes, Pending (real-time counts + trend)
-- [ ] Skeleton loading for stats
-- [ ] Quick actions bar (modals): Add Teacher, Create Class, Send Notice
-- [ ] Activity feed: infinite scroll, 20 per load; filter (Enrollments, Grades, Projects, System)
-- [ ] Alerts panel: priority (Critical > Warning > Info), auto-dismiss
+- [x] Stat cards: Students, Teachers, Classes, Pending (real-time counts + trend)
+- [x] Skeleton loading for stats
+- [x] Quick actions bar (modals): Add Teacher, Create Class, Send Notice
+- [x] Activity feed: infinite scroll, 20 per load; filter (Enrollments, Grades, Projects, System)
+- [x] Alerts panel: priority (Critical > Warning > Info), auto-dismiss
 
 ### 6.3 Users Page (`/admin/users`)
 
 - [ ] Data table: cursor-based pagination (50 rows), multi-column sort, filters (role, status, search debounced 300ms)
-- [ ] Columns: Avatar+Name, Email, Role badges, Classes count, Status, Last active, Actions
+- [x] Columns: Avatar+Name, Email, Role badges, Classes count, Status, Last active, Actions
 - [ ] Row selection + bulk actions bar
 - [ ] Bulk: Export CSV, Send Message, Change Role, Deactivate (soft delete + reason)
 - [ ] Add User stepper modal: Basic Info → Role Assignment → Class Assignment (optional) → Review & Submit
@@ -130,9 +130,9 @@ Generated from `requirements.md`. Track all development work here. Use `[ ]` / `
 
 ### 6.4 Academic Structure (`/admin/academic/structure`)
 
-- [ ] Tree view: Grade levels expandable, sections under each
-- [ ] Section cards: capacity (e.g. 28/30), teacher, status indicators (staffed / unassigned / overcapacity)
-- [ ] Actions: Edit, View, Assign Teacher, Add Section
+- [x] Tree view: Grade levels expandable, sections under each
+- [x] Section cards: capacity (e.g. 28/30), teacher, status indicators (staffed / unassigned / overcapacity)
+- [x] Actions: Edit, View, Assign Teacher, Add Section
 - [ ] Drag-drop: move student between sections (preserve enrollment history)
 - [ ] Drag-drop: reorder sections; bulk move with conflict UI
 
