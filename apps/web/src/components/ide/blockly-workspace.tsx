@@ -2,6 +2,7 @@
 
 import React, { useRef, useEffect, useCallback } from "react";
 import { BLOCKLY_TOOLBOX } from "./toolbox";
+import { registerMotionBlocks } from "./motion-blocks";
 
 // Blockly loads client-side only. Main bundle + blocks + JS generator.
 let Blockly: typeof import("blockly") | null = null;
@@ -16,7 +17,10 @@ async function loadBlockly() {
   ]);
   Blockly = b;
   void blocks; // register default blocks
-  javascriptGenerator = (js.javascriptGenerator ?? js.default) as typeof javascriptGenerator;
+  const gen = (js.javascriptGenerator ?? js.default) as typeof javascriptGenerator;
+  javascriptGenerator = gen;
+  if (gen && typeof (gen as Record<string, unknown>).forBlock === "object") // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Blockly JS generator has forBlock at runtime
+  registerMotionBlocks(Blockly, gen as any);
 }
 
 export type BlocklyWorkspaceRef = {
@@ -142,7 +146,7 @@ export function BlocklyWorkspace({
   return (
     <div
       ref={containerRef}
-      className={className}
+      className={`scratch-blocks-workspace ${className}`.trim()}
       style={{ minHeight: 280 }}
     />
   );

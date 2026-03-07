@@ -1,0 +1,90 @@
+import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth/options";
+import { prisma } from "@eduverse/database";
+
+/**
+ * POST /api/assignments/[id]/submit — submit assignment (student)
+ * Body: { projectId?: string, content?: object } — either link a project or paste content (e.g. quiz)
+ */
+export async function POST(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const studentId = session.user.id;
+  const { id: assignmentId } = await params;
+
+  const assignment = await prisma.assignment.findUnique({
+    where: { id: assignmentId },
+    include: { schedule: { select: { sectionId: true } } },
+  });
+  if (!assignment) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+  const enrolled = await prisma.enrollment.findFirst({
+    where: {
+      studentId,
+      sectionId: assignment.schedule.sectionId,
+      status: "ACTIVE",
+    },
+  });
+  if (!enrolled) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const body = await req.json().catch(() => ({}));
+  const projectId = typeof body.projectId === "string" ? body.projectId.trim() || null : null;
+  const content = body.content && typeof body.content === "object" ? body.content : null;
+
+  if (projectId) {
+    const project = await prisma.project.findFirst({
+      where: { id: projectId, studentId },
+    });
+    if (!project) {
+      return NextResponse.json({ error: "Project not found or not yours" }, { status: 400 });
+    }
+  }
+
+  const now = new Date();
+  const isLate = assignment.dueDate && now > assignment.dueDate;
+  if (isLate && !assignment.allowLateSubmit) {
+    return NextResponse.json({ error: "Late submissions not allowed" }, { status: 400 });
+  }
+
+  const status = isLate ? "LATE" : "SUBMITTED";
+
+  const submission = await prisma.submission.upsert({
+    where: {
+      assignmentId_studentId: { assignmentId, studentId },
+    },
+    create: {
+      assignmentId,
+      studentId,
+      projectId: projectId ?? undefined,
+      content: content ?? undefined,
+      status,
+      submittedAt: now,
+      autoScore: null, // TODO: run autoTestCases if present
+    },
+    update: {
+      projectId: projectId ?? undefined,
+      content: content ?? undefined,
+      status,
+      submittedAt: now,
+      teacherScore: null,
+      feedback: null,
+      gradedBy: null,
+      gradedAt: null,
+    },
+  });
+
+  return NextResponse.json({
+    id: submission.id,
+    status: submission.status,
+    submittedAt: submission.submittedAt?.toISOString() ?? null,
+  });
+}

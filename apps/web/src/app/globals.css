@@ -25,3 +25,55 @@
     --input: 217 33% 17%;
   }
 }
+
+/* Kid-friendly Blockly: soft palette, clear category buttons, visible blocks */
+.scratch-blocks-workspace .blocklyToolbox {
+  background: #e8e6e2 !important;
+  padding: 6px 0;
+}
+.scratch-blocks-workspace .blocklyToolboxCategory {
+  padding: 6px 10px;
+  margin: 3px 6px;
+  border-radius: 8px;
+  min-height: 28px;
+  line-height: 1.3;
+  border: 1px solid transparent;
+  transition: background 0.15s, border-color 0.15s;
+}
+.scratch-blocks-workspace .blocklyToolboxCategoryLabel {
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding-left: 6px;
+  color: #2c2c2c;
+}
+/* Soft pastel backgrounds per category (Motion, Looks, Sound, Events, Control, Sensing, Operators, Variables, My Blocks) */
+.scratch-blocks-workspace .blocklyToolboxCategoryContainer:nth-child(1) .blocklyToolboxCategory { background: #b8d4e8; border-color: #9bc0dc; }
+.scratch-blocks-workspace .blocklyToolboxCategoryContainer:nth-child(2) .blocklyToolboxCategory { background: #d4c8e8; border-color: #c0b0dc; }
+.scratch-blocks-workspace .blocklyToolboxCategoryContainer:nth-child(3) .blocklyToolboxCategory { background: #e8c8d4; border-color: #dcb0c0; }
+.scratch-blocks-workspace .blocklyToolboxCategoryContainer:nth-child(4) .blocklyToolboxCategory { background: #f0e4a8; border-color: #e0d490; }
+.scratch-blocks-workspace .blocklyToolboxCategoryContainer:nth-child(5) .blocklyToolboxCategory { background: #e8c8a0; border-color: #dcb888; }
+.scratch-blocks-workspace .blocklyToolboxCategoryContainer:nth-child(6) .blocklyToolboxCategory { background: #a8e0d0; border-color: #90d0c0; }
+.scratch-blocks-workspace .blocklyToolboxCategoryContainer:nth-child(7) .blocklyToolboxCategory { background: #b8e0b8; border-color: #a0d0a0; }
+.scratch-blocks-workspace .blocklyToolboxCategoryContainer:nth-child(8) .blocklyToolboxCategory { background: #e0d4b0; border-color: #d0c498; }
+.scratch-blocks-workspace .blocklyToolboxCategoryContainer:nth-child(9) .blocklyToolboxCategory { background: #e0c8e0; border-color: #d0b0d0; }
+.scratch-blocks-workspace .blocklyToolboxCategorySelected,
+.scratch-blocks-workspace .blocklyToolboxSelected .blocklyToolboxCategory,
+.scratch-blocks-workspace .blocklyToolboxCategory:active {
+  filter: brightness(0.92);
+  border-color: rgba(0, 0, 0, 0.12) !important;
+}
+.scratch-blocks-workspace .blocklyToolboxCategory:not(.blocklyToolboxCategorySelected):hover,
+.scratch-blocks-workspace .blocklyToolboxCategoryContainer:not(.blocklyToolboxSelected) .blocklyToolboxCategory:hover {
+  filter: brightness(1.05);
+}
+.scratch-blocks-workspace .blocklyFlyoutBackground {
+  fill: #f2f0ec !important;
+}
+.scratch-blocks-workspace .blocklyScrollbarHandle {
+  fill: #c0b8b0;
+  rx: 6px;
+}
+/* Slightly stronger block fill so blocks are visible on flyout */
+.scratch-blocks-workspace .blocklyPath {
+  stroke-width: 1.5;
+}

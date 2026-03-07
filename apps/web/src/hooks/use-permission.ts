@@ -27,9 +27,14 @@ export function usePermission() {
     return hasRole(roleNames, "School Admin");
   }
 
+  function canAccessTeacher(): boolean {
+    return hasRole(roleNames, ["School Admin", "Teacher"]);
+  }
+
   return {
     can,
     canAccessAdmin,
+    canAccessTeacher,
     hasRole: (role: string | string[]) => hasRole(roleNames, role),
     permissions,
     roleNames,

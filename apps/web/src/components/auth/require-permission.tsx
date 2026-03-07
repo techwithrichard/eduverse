@@ -62,3 +62,29 @@ export function RequireAdmin({ children, fallback }: { children: React.ReactNode
   if (status !== "authenticated" || !canAccessAdmin) return <>{fallback ?? null}</>;
   return <>{children}</>;
 }
+
+/**
+ * Wrapper that requires Teacher or School Admin (for teacher layout / assignments).
+ */
+export function RequireTeacherOrAdmin({ children, fallback }: { children: React.ReactNode; fallback?: React.ReactNode }) {
+  const { canAccessTeacher, status } = usePermission();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (status === "unauthenticated") router.replace("/login");
+    else if (status === "authenticated" && !canAccessTeacher) router.replace("/");
+  }, [status, canAccessTeacher, router]);
+
+  if (status === "loading") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <div className="text-center">
+          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+          <p className="mt-3 text-sm text-muted-foreground">Loading…</p>
+        </div>
+      </div>
+    );
+  }
+  if (status !== "authenticated" || !canAccessTeacher) return <>{fallback ?? null}</>;
+  return <>{children}</>;
+}

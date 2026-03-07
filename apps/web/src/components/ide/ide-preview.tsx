@@ -2,48 +2,41 @@
 
 import React, { useRef, useEffect } from "react";
 
+const CONSOLE_MESSAGE_TYPE = "eduverse-ide-console";
+
 type IDEPreviewProps = {
   /** HTML string to inject: can include script with code. */
   html: string;
   onConsoleMessage?: (args: unknown[]) => void;
   className?: string;
+  /** Optional ref to the iframe (e.g. for postMessage from sprite/backdrop panel). */
+  iframeRef?: React.RefObject<HTMLIFrameElement | null>;
 };
 
 export function IDEPreview({
   html,
   onConsoleMessage,
   className = "",
+  iframeRef: externalRef,
 }: IDEPreviewProps) {
-  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const internalRef = useRef<HTMLIFrameElement>(null);
+  const iframeRef = externalRef ?? internalRef;
+  const onMessageRef = useRef(onConsoleMessage);
+  onMessageRef.current = onConsoleMessage;
 
   useEffect(() => {
-    const iframe = iframeRef.current;
-    if (!iframe?.contentWindow || !onConsoleMessage) return;
-
-    const win = iframe.contentWindow as (Window & { console?: Console }) | null;
-    const cons = win?.console;
-    if (!cons) return;
-    const originalLog = cons.log;
-    cons.log = (...args: unknown[]) => {
-      originalLog.apply(cons, args);
-      onConsoleMessage(args);
+    if (!onConsoleMessage) return;
+    const handler = (event: MessageEvent) => {
+      if (event?.data?.type !== CONSOLE_MESSAGE_TYPE || !event.data.args) return;
+      const args = event.data.args as unknown[];
+      const method = (event.data.method as string) || "log";
+      const prefix = method === "warn" ? "[warn] " : method === "error" ? "[error] " : "";
+      onMessageRef.current?.(
+        prefix ? args.map((a) => (typeof a === "string" ? prefix + a : a)) : args
+      );
     };
-    const originalWarn = cons.warn;
-    cons.warn = (...args: unknown[]) => {
-      originalWarn.apply(cons, args);
-      onConsoleMessage(args.map((a) => (typeof a === "string" ? `[warn] ${a}` : a)));
-    };
-    const originalError = cons.error;
-    cons.error = (...args: unknown[]) => {
-      originalError.apply(cons, args);
-      onConsoleMessage(args.map((a) => (typeof a === "string" ? `[error] ${a}` : a)));
-    };
-
-    return () => {
-      cons.log = originalLog;
-      cons.warn = originalWarn;
-      cons.error = originalError;
-    };
+    window.addEventListener("message", handler);
+    return () => window.removeEventListener("message", handler);
   }, [onConsoleMessage]);
 
   useEffect(() => {
