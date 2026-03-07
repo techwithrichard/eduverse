@@ -25,20 +25,20 @@ Generated from `requirements.md`. Track all development work here. Use `[ ]` / `
 
 ## 2. Database (Prisma)
 
-- [ ] Add full Prisma schema (Section 3): all models and enums
-- [ ] Multi-tenancy: `Institution`, `Branch`
-- [ ] User & RBAC: `User`, `Role`, `UserRole`
-- [ ] Academic: `AcademicYear`, `GradeLevel`, `Section`, `Subject`, `ClassSchedule`, `Enrollment`
-- [ ] Curriculum: `CurriculumItem`
-- [ ] Projects: `Project` (with fork relation)
-- [ ] Assignments: `Assignment`, `Submission`
-- [ ] Competitions: `Competition`, `CompetitionEntry`
-- [ ] Privacy: `PrivacySetting`
-- [ ] Audit: `AuditLog`
-- [ ] Guardians: `GuardianStudent`
-- [ ] Generate and run initial migrations
-- [ ] Seed data: 1 institution, 2 branches, 3 grade levels (6,7,8), 6 sections, 10 users (1 admin, 3 teachers, 6 students), 2 subjects (CS-101, CS-102)
-- [ ] Prisma Client singleton + soft-delete middleware (if required)
+- [x] Add full Prisma schema (Section 3): all models and enums
+- [x] Multi-tenancy: `Institution`, `Branch`
+- [x] User & RBAC: `User`, `Role`, `UserRole`
+- [x] Academic: `AcademicYear`, `GradeLevel`, `Section`, `Subject`, `ClassSchedule`, `Enrollment`
+- [x] Curriculum: `CurriculumItem`
+- [x] Projects: `Project` (with fork relation)
+- [x] Assignments: `Assignment`, `Submission`
+- [x] Competitions: `Competition`, `CompetitionEntry`
+- [x] Privacy: `PrivacySetting`
+- [x] Audit: `AuditLog`
+- [x] Guardians: `GuardianStudent`
+- [x] Generate and run initial migrations
+- [x] Seed data: 1 institution, 2 branches, 3 grade levels (6,7,8), 6 sections, 10 users (1 admin, 3 teachers, 6 students), 2 subjects (CS-101, CS-102)
+- [x] Prisma Client singleton + soft-delete middleware (if required)
 
 ---
 

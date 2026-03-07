@@ -54,7 +54,7 @@ pnpm db:push
 | `pnpm db:generate` | Generate Prisma client    |
 | `pnpm db:push` | Push schema to DB (no migrations) |
 | `pnpm db:migrate` | Run migrations              |
-| `pnpm db:seed` | Seed database                  |
+| `pnpm db:seed` | Seed database (1 institution, 2 branches, 3 grades, 6 sections, 10 users, 2 subjects). Demo password: `EduverseDemo1!` |
 
 ## Monitoring
 

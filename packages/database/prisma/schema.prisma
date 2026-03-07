@@ -240,9 +240,9 @@ model CurriculumItem {
   sequence      Int
   title         String
   description   String?
-  learningObjectives Json[]
+  learningObjectives Json   // array of objectives
   estimatedHours Int
-  resources     Json[]
+  resources     Json        // array of {type, url, title}
 
   gradeLevel    GradeLevel? @relation(fields: [gradeLevelId], references: [id])
   subject       Subject?    @relation(fields: [subjectId], references: [id])
