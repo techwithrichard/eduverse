@@ -120,13 +120,13 @@ Generated from `requirements.md`. Track all development work here. Use `[ ]` / `
 
 ### 6.3 Users Page (`/admin/users`)
 
-- [ ] Data table: cursor-based pagination (50 rows), multi-column sort, filters (role, status, search debounced 300ms)
+- [x] Data table: cursor-based pagination (50 rows), multi-column sort, filters (role, status, search debounced 300ms)
 - [x] Columns: Avatar+Name, Email, Role badges, Classes count, Status, Last active, Actions
-- [ ] Row selection + bulk actions bar
-- [ ] Bulk: Export CSV, Send Message, Change Role, Deactivate (soft delete + reason)
-- [ ] Add User stepper modal: Basic Info → Role Assignment → Class Assignment (optional) → Review & Submit
-- [ ] “Send welcome email” toggle
-- [ ] Edit user drawer; actions: View Profile, Impersonate, Reset Password, Deactivate
+- [x] Row selection + bulk actions bar
+- [x] Bulk: Export CSV, Send Message, Change Role, Deactivate (soft delete + reason)
+- [x] Add User stepper modal: Basic Info → Role Assignment → Class Assignment (optional) → Review & Submit
+- [x] “Send welcome email” toggle
+- [x] Edit user drawer; actions: View Profile, Impersonate, Reset Password, Deactivate
 
 ### 6.4 Academic Structure (`/admin/academic/structure`)
 
