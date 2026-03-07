@@ -227,8 +227,8 @@ Use Framer Motion for transitions.
 
 ## 13. Search
 
-- [ ] **Meilisearch** (or mock): index users, projects, content as per spec
-- [ ] Global search (e.g. Command+K) with Meilisearch/mock
+- [x] **Meilisearch** (or mock): index users, projects, content as per spec
+- [x] Global search (e.g. Command+K) with Meilisearch/mock
 
 ---
 
