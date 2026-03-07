@@ -164,6 +164,7 @@ model Section {
   room          String?
   maxCapacity   Int      @default(30)
   homeroomTeacherId String?
+  sequence      Int      @default(0)  // display order within grade (for drag-drop reorder)
 
   gradeLevel    GradeLevel @relation(fields: [gradeLevelId], references: [id])
   branch        Branch     @relation(fields: [branchId], references: [id])

@@ -15,9 +15,10 @@ export default async function AdminAcademicStructurePage() {
         orderBy: { sequence: "asc" },
         include: {
           sections: {
+            orderBy: [{ sequence: "asc" }, { name: "asc" }],
             include: {
               branch: true,
-              enrollments: true,
+              enrollments: { where: { status: "ACTIVE" } },
               schedules: { include: { teacher: true, subject: true } },
             },
           },
@@ -27,6 +28,19 @@ export default async function AdminAcademicStructurePage() {
     orderBy: { startDate: "desc" },
     take: 3,
   });
+
+  // Collect all teacherIds across sections to detect shared teachers
+  const teacherSectionCount = new Map<string, number>();
+  for (const ay of academicYears) {
+    for (const gl of ay.gradeLevels) {
+      for (const s of gl.sections) {
+        for (const sch of s.schedules) {
+          const key = sch.teacherId;
+          teacherSectionCount.set(key, (teacherSectionCount.get(key) ?? 0) + 1);
+        }
+      }
+    }
+  }
 
   const tree = academicYears.map((ay) => ({
     id: ay.id,
@@ -40,6 +54,15 @@ export default async function AdminAcademicStructurePage() {
         const teacher = s.schedules[0]?.teacher;
         const enrolled = s.enrollments.length;
         const staffed = s.schedules.some((sch) => sch.teacherId);
+        const teacherId = teacher?.id ?? null;
+        const sharedTeacher = teacherId != null && (teacherSectionCount.get(teacherId) ?? 0) > 1;
+        const formatSchedule = (sch: { subject: { code?: string; name?: string }; schedule: unknown }) => {
+          const days = Array.isArray((sch.schedule as { days?: string[] })?.days)
+            ? (sch.schedule as { days: string[] }).days.join("/")
+            : "—";
+          const time = (sch.schedule as { startTime?: string })?.startTime ?? "—";
+          return `${days} ${time}`;
+        };
         return {
           id: s.id,
           name: s.name,
@@ -49,10 +72,12 @@ export default async function AdminAcademicStructurePage() {
           teacherName: teacher
             ? [(teacher.profile as { firstName?: string })?.firstName, (teacher.profile as { lastName?: string })?.lastName].filter(Boolean).join(" ")
             : null,
+          teacherId,
           staffed,
+          sharedTeacher: sharedTeacher ?? false,
           schedules: s.schedules.map((sch) => ({
-            subject: sch.subject?.code ?? sch.subject?.name,
-            time: "Mon/Wed 10:00 AM",
+            subject: sch.subject?.code ?? sch.subject?.name ?? "—",
+            time: formatSchedule(sch),
           })),
         };
       }),

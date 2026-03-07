@@ -112,10 +112,18 @@ export function DashboardClient({
             </select>
           </div>
           <ul className="max-h-80 space-y-2 overflow-y-auto">
-            {activityItems
-              .filter((a) => activityFilter === "all" || a.resource === activityFilter)
-              .slice(0, 20)
-              .map((item) => (
+            {(() => {
+              const filtered = activityItems.filter(
+                (a) => activityFilter === "all" || a.resource === activityFilter
+              ).slice(0, 20);
+              if (filtered.length === 0) {
+                return (
+                  <li className="rounded border border-border/50 bg-background/50 px-3 py-4 text-center text-sm text-muted-foreground">
+                    No activity yet
+                  </li>
+                );
+              }
+              return filtered.map((item) => (
                 <li
                   key={item.id}
                   className="flex items-center justify-between rounded border border-border/50 bg-background/50 px-3 py-2 text-sm"
@@ -127,7 +135,8 @@ export function DashboardClient({
                     {new Date(item.createdAt).toLocaleDateString()}
                   </span>
                 </li>
-              ))}
+              ));
+            })()}
           </ul>
         </div>
 

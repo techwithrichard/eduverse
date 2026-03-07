@@ -157,7 +157,7 @@ export function AdminShell({
           </div>
         </header>
 
-        <main className="flex-1 p-4">{children}</main>
+        <main className="flex-1 bg-background p-4 text-foreground">{children}</main>
       </div>
     </div>
   );

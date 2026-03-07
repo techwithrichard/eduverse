@@ -133,8 +133,8 @@ Generated from `requirements.md`. Track all development work here. Use `[ ]` / `
 - [x] Tree view: Grade levels expandable, sections under each
 - [x] Section cards: capacity (e.g. 28/30), teacher, status indicators (staffed / unassigned / overcapacity)
 - [x] Actions: Edit, View, Assign Teacher, Add Section
-- [ ] Drag-drop: move student between sections (preserve enrollment history)
-- [ ] Drag-drop: reorder sections; bulk move with conflict UI
+- [x] Drag-drop: move student between sections (preserve enrollment history)
+- [x] Drag-drop: reorder sections; bulk move with conflict UI
 
 **Stack:** TanStack Table, Radix UI, Tailwind. TypeScript.
 
