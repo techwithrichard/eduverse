@@ -152,17 +152,17 @@ Generated from `requirements.md`. Track all development work here. Use `[ ]` / `
 
 ## 8. Student Coding IDE (CodeWorkspace)
 
-- [ ] Layout: resizable panels (e.g. `react-resizable-panels`)
-- [ ] File explorer sidebar (project tree)
-- [ ] Editor area: **Blockly** (blocks) and **Monaco** (text); switch by mode
-- [ ] Mode by age: 6–8 blocks only; 9–11 blocks default + “See Code”; 12+ text default; 15+ full IDE (terminal, Git if specified)
-- [ ] Live preview panel (iframe sandbox)
-- [ ] Console / output panel
+- [x] Layout: resizable panels (e.g. `react-resizable-panels`)
+- [x] File explorer sidebar (project tree)
+- [x] Editor area: **Blockly** (blocks) and **Monaco** (text); switch by mode
+- [x] Mode by age: 6–8 blocks only; 9–11 blocks default + “See Code”; 12+ text default; 15+ full IDE (terminal, Git if specified)
+- [x] Live preview panel (iframe sandbox)
+- [x] Console / output panel
 - [ ] Real-time collaboration: cursor presence (colored cursors, names)
 - [ ] Follow mode (view follows teacher)
 - [ ] Optional: audio/video toggle, conflict handling for simultaneous edit
-- [ ] Project save/load and version history
-- [ ] Visibility selector (Private / Class / School / Public) with privacy copy
+- [x] Project save/load and version history
+- [x] Visibility selector (Private / Class / School / Public) with privacy copy
 
 **Acceptance:** Toggle block ↔ text; code representation consistent in both.
 
