@@ -28,7 +28,7 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  if (path.startsWith("/learn") || path.startsWith("/competitions")) {
+  if (path.startsWith("/learn") || path.startsWith("/competitions") || path.startsWith("/family")) {
     if (!token) {
       const signIn = new URL("/login", req.url);
       signIn.searchParams.set("callbackUrl", req.nextUrl.pathname);
@@ -41,5 +41,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/learn/:path*", "/competitions/:path*"],
+  matcher: ["/admin/:path*", "/learn/:path*", "/competitions/:path*", "/family/:path*"],
 };

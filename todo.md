@@ -243,9 +243,9 @@ Use Framer Motion for transitions.
 
 ## 15. Parent / Guardian Portal
 
-- [ ] Guardian view: read-only progress (grades, assignments, projects as allowed)
-- [ ] Respect `GuardianStudent` (canViewGrades, canViewPortfolio, canCommunicate)
-- [ ] Parent-facing dashboard or minimal read-only section
+- [x] Guardian view: read-only progress (grades, assignments, projects as allowed)
+- [x] Respect `GuardianStudent` (canViewGrades, canViewPortfolio, canCommunicate)
+- [x] Parent-facing dashboard or minimal read-only section
 
 ---
 

@@ -121,6 +121,12 @@ function LoginForm() {
             {loading ? "Signing in…" : "Sign in"}
           </Button>
         </form>
+        <p className="mt-4 text-center text-sm text-muted-foreground">
+          Parent or guardian?{" "}
+          <a href="/family" className="font-medium text-primary hover:underline">
+            Family portal →
+          </a>
+        </p>
       </div>
     </main>
   );
