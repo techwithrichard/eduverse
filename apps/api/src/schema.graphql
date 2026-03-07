@@ -1,8 +1,414 @@
-# Eduverse GraphQL schema - minimal for monorepo setup. Full schema in Section 4.
-type Query {
-  health: String!
+# Eduverse GraphQL Schema (requirements Section 4.1)
+scalar JSON
+scalar DateTime
+scalar Upload
+
+# ==================== ENUMS ====================
+enum Tier { FREE BASIC PREMIUM ENTERPRISE }
+enum Status { ACTIVE SUSPENDED ARCHIVED }
+enum UserStatus { ACTIVE PENDING SUSPENDED ARCHIVED }
+enum EnrollmentStatus { ACTIVE TRANSFERRED_WITHDRAWN GRADUATED }
+enum ProjectType { SCRATCH BLOCKLY PYTHON JAVASCRIPT JAVA CPP ROBOTICS }
+enum Visibility { PRIVATE CLASS GRADE SCHOOL DISTRICT PUBLIC }
+enum ProjectStatus { DRAFT PUBLISHED ARCHIVED }
+enum AssignmentType { PROJECT CODING_CHALLENGE QUIZ PEER_REVIEW }
+enum SubmissionStatus { PENDING SUBMITTED GRADED RETURNED LATE }
+enum CompetitionType { CODE_GOLF GAME_JAM HACKATHON ALGORITHM_BATTLE }
+enum CompetitionScope { CLASS GRADE SCHOOL DISTRICT GLOBAL }
+enum CompetitionStatus { DRAFT OPEN IN_PROGRESS JUDGING CLOSED }
+enum LeaderboardMetric { XP PROBLEMS_SOLVED COMPETITION_WINS }
+enum LeaderboardScope { CLASS GRADE SCHOOL DISTRICT GLOBAL }
+enum Timeframe { WEEK MONTH ALL_TIME }
+
+# ==================== CORE TYPES ====================
+type Institution {
+  id: ID!
+  name: String!
+  slug: String!
+  logo: String
+  primaryColor: String!
+  tier: Tier!
+  status: Status!
+  branches: [Branch!]!
+  users(role: RoleFilter): [User!]!
+  currentAcademicYear: AcademicYear
 }
 
+type Branch {
+  id: ID!
+  institutionId: ID!
+  name: String!
+  location: String
+  timezone: String!
+  institution: Institution!
+  sections: [Section!]!
+}
+
+type UserProfile {
+  firstName: String!
+  lastName: String!
+  username: String
+  avatar: String
+  dateOfBirth: String
+}
+
+type Permission {
+  resource: String!
+  actions: [String!]!
+  scope: String!
+  conditions: JSON
+}
+
+type User {
+  id: ID!
+  email: String!
+  profile: UserProfile!
+  status: UserStatus!
+  roles: [UserRole!]!
+  permissions: [Permission!]!
+  enrollments: [Enrollment!]!
+  institution: Institution!
+  can(action: String!, resource: String!): Boolean!
+}
+
+type Role {
+  id: ID!
+  institutionId: ID!
+  name: String!
+  isSystemRole: Boolean!
+  permissions: JSON!
+  hierarchyLevel: Int!
+  institution: Institution!
+}
+
+type UserRole {
+  id: ID!
+  userId: ID!
+  roleId: ID!
+  role: Role!
+  validFrom: DateTime!
+  validUntil: DateTime
+}
+
+type AcademicYear {
+  id: ID!
+  institutionId: ID!
+  name: String!
+  startDate: DateTime!
+  endDate: DateTime!
+  isCurrent: Boolean!
+  status: Status!
+  institution: Institution!
+  gradeLevels: [GradeLevel!]!
+}
+
+type GradeLevel {
+  id: ID!
+  academicYearId: ID!
+  name: String!
+  sequence: Int!
+  academicYear: AcademicYear!
+  sections: [Section!]!
+}
+
+type Section {
+  id: ID!
+  gradeLevelId: ID!
+  branchId: ID!
+  name: String!
+  room: String
+  maxCapacity: Int!
+  gradeLevel: GradeLevel!
+  branch: Branch!
+  enrollments: [Enrollment!]!
+  schedules: [ClassSchedule!]!
+}
+
+type Subject {
+  id: ID!
+  institutionId: ID!
+  code: String!
+  name: String!
+  description: String
+  gradeRange: JSON!
+  tools: [String!]!
+  institution: Institution!
+}
+
+type ClassSchedule {
+  id: ID!
+  sectionId: ID!
+  subjectId: ID!
+  teacherId: ID!
+  schedule: JSON!
+  room: String
+  status: Status!
+  section: Section!
+  subject: Subject!
+  teacher: User!
+}
+
+type Enrollment {
+  id: ID!
+  studentId: ID!
+  sectionId: ID!
+  status: EnrollmentStatus!
+  enrolledAt: DateTime!
+  student: User!
+  section: Section!
+}
+
+type Project {
+  id: ID!
+  studentId: ID!
+  title: String!
+  description: String
+  type: ProjectType!
+  visibility: Visibility!
+  status: ProjectStatus!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  student: User!
+}
+
+type Assignment {
+  id: ID!
+  scheduleId: ID!
+  title: String!
+  description: String
+  type: AssignmentType!
+  dueDate: DateTime
+  maxPoints: Int!
+  allowLateSubmit: Boolean!
+  schedule: ClassSchedule!
+  submissions: [Submission!]!
+}
+
+type Submission {
+  id: ID!
+  assignmentId: ID!
+  studentId: ID!
+  status: SubmissionStatus!
+  submittedAt: DateTime
+  autoScore: Int
+  teacherScore: Int
+  feedback: String
+  assignment: Assignment!
+}
+
+type Competition {
+  id: ID!
+  institutionId: ID!
+  title: String!
+  description: String
+  type: CompetitionType!
+  scope: CompetitionScope!
+  status: CompetitionStatus!
+  startDate: DateTime!
+  endDate: DateTime!
+  institution: Institution!
+  entries: [CompetitionEntry!]!
+}
+
+type CompetitionEntry {
+  id: ID!
+  competitionId: ID!
+  studentId: ID!
+  score: Int
+  rank: Int
+  feedback: String
+  competition: Competition!
+  student: User!
+}
+
+type AuditLog {
+  id: ID!
+  userId: ID
+  action: String!
+  resource: String!
+  resourceId: ID
+  details: JSON
+  createdAt: DateTime!
+}
+
+# ==================== DASHBOARD & PAGINATION ====================
+type InstitutionStats {
+  studentCount: Int!
+  teacherCount: Int!
+  classCount: Int!
+  pendingCount: Int!
+}
+
+type ActivityLog {
+  id: ID!
+  action: String!
+  resource: String!
+  resourceId: ID
+  userId: ID
+  createdAt: DateTime!
+}
+
+type PendingAction {
+  id: ID!
+  type: String!
+  description: String!
+  createdAt: DateTime!
+}
+
+type UserConnection {
+  nodes: [User!]!
+  totalCount: Int!
+  pageInfo: PageInfo!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+  endCursor: String
+}
+
+type LeaderboardEntry {
+  rank: Int!
+  studentId: ID!
+  displayName: String!
+  score: Int!
+  metric: LeaderboardMetric!
+}
+
+type BulkImportResult {
+  success: Boolean!
+  imported: Int!
+  errors: [String!]!
+}
+
+# ==================== INPUTS ====================
+input UserProfileInput {
+  firstName: String!
+  lastName: String!
+  username: String
+  dateOfBirth: String
+}
+
+input CreateUserInput {
+  email: String!
+  profile: UserProfileInput!
+  roleIds: [ID!]!
+  sendWelcomeEmail: Boolean
+}
+
+input UpdateUserInput {
+  profile: UserProfileInput
+  status: UserStatus
+}
+
+input PaginationInput {
+  first: Int
+  after: String
+  last: Int
+  before: String
+}
+
+input UserFilter {
+  role: String
+  status: UserStatus
+  search: String
+}
+
+input RoleFilter {
+  name: String
+}
+
+input CreateAcademicYearInput {
+  name: String!
+  startDate: DateTime!
+  endDate: DateTime!
+  isCurrent: Boolean
+}
+
+input CreateSectionInput {
+  gradeLevelId: ID!
+  branchId: ID!
+  name: String!
+  room: String
+  maxCapacity: Int
+}
+
+input CreateRoleInput {
+  name: String!
+  isSystemRole: Boolean
+  permissions: JSON!
+  hierarchyLevel: Int!
+}
+
+input PermissionInput {
+  resource: String!
+  actions: [String!]!
+  scope: String!
+  conditions: JSON
+}
+
+input CreateProjectInput {
+  title: String!
+  description: String
+  type: ProjectType!
+  content: JSON!
+}
+
+input CreateCompetitionInput {
+  title: String!
+  description: String
+  type: CompetitionType!
+  scope: CompetitionScope!
+  startDate: DateTime!
+  endDate: DateTime!
+  rules: JSON
+  maxParticipants: Int
+  teamSize: Int
+}
+
+input AuditFilter {
+  userId: ID
+  action: String
+  resource: String
+  fromDate: DateTime
+  toDate: DateTime
+}
+
+# ==================== QUERIES ====================
+type Query {
+  health: String!
+  institution(id: ID, slug: String): Institution
+  institutionStats(institutionId: ID): InstitutionStats!
+  recentActivity(institutionId: ID, limit: Int): [ActivityLog!]!
+  pendingApprovals(institutionId: ID): [PendingAction!]!
+  users(institutionId: ID!, filter: UserFilter, pagination: PaginationInput): UserConnection!
+  user(id: ID!): User
+  sections(institutionId: ID, gradeId: ID, branchId: ID, teacherId: ID): [Section!]!
+  section(id: ID!): Section
+  projects(visibility: Visibility, studentId: ID, viewerId: ID): [Project!]!
+  competitions(institutionId: ID, scope: CompetitionScope, status: CompetitionStatus): [Competition!]!
+  leaderboard(institutionId: ID!, metric: LeaderboardMetric!, scope: LeaderboardScope!, timeframe: Timeframe!): [LeaderboardEntry!]!
+  roles(institutionId: ID!): [Role!]!
+  auditLogs(filter: AuditFilter): [AuditLog!]!
+}
+
+# ==================== MUTATIONS ====================
 type Mutation {
-  _empty: String
+  createUser(input: CreateUserInput!): User!
+  updateUser(id: ID!, input: UpdateUserInput!): User!
+  deleteUser(id: ID!): Boolean!
+  bulkImportUsers(file: Upload!, role: String!, institutionId: ID!): BulkImportResult!
+  createAcademicYear(input: CreateAcademicYearInput!): AcademicYear!
+  createSection(input: CreateSectionInput!): Section!
+  assignTeacher(scheduleId: ID!, teacherId: ID!): ClassSchedule!
+  enrollStudent(sectionId: ID!, studentId: ID!): Enrollment!
+  createRole(input: CreateRoleInput!): Role!
+  updateRolePermissions(roleId: ID!, permissions: [PermissionInput!]!): Role!
+  createProject(input: CreateProjectInput!): Project!
+  updateProjectVisibility(id: ID!, visibility: Visibility!): Project!
+  forkProject(id: ID!): Project!
+  createCompetition(input: CreateCompetitionInput!): Competition!
+  submitCompetitionEntry(competitionId: ID!, projectId: ID!): CompetitionEntry!
+  judgeEntry(entryId: ID!, score: Int!, feedback: String): CompetitionEntry!
 }

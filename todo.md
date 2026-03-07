@@ -63,26 +63,26 @@ Generated from `requirements.md`. Track all development work here. Use `[ ]` / `
 
 ### 4.1 GraphQL (Apollo)
 
-- [ ] Schema: `Institution`, `User`, `UserProfile`, `Permission`, `Branch`, `AcademicYear`, etc.
-- [ ] Mutations: `createUser`, `updateUser`, `deleteUser`, `bulkImportUsers`
-- [ ] Mutations: `createAcademicYear`, `createSection`, `assignTeacher`, `enrollStudent`
-- [ ] Mutations: `createRole`, `updateRolePermissions`
-- [ ] Mutations: `createProject`, `updateProjectVisibility`, `forkProject`
-- [ ] Mutations: `createCompetition`, `submitCompetitionEntry`, `judgeEntry`
-- [ ] Queries: `institutionStats`, `recentActivity`, `pendingApprovals`
-- [ ] Queries: `users` (filter, pagination), `user(id)`
-- [ ] Queries: `sections`, `section(id)`
-- [ ] Queries: `projects` (visibility, studentId, viewerId)
-- [ ] Queries: `competitions`, `leaderboard`
-- [ ] Queries: `roles`, `auditLogs`
-- [ ] Input types and pagination (e.g. `UserConnection`, `PaginationInput`)
+- [x] Schema: `Institution`, `User`, `UserProfile`, `Permission`, `Branch`, `AcademicYear`, etc.
+- [x] Mutations: `createUser`, `updateUser`, `deleteUser`, `bulkImportUsers`
+- [x] Mutations: `createAcademicYear`, `createSection`, `assignTeacher`, `enrollStudent`
+- [x] Mutations: `createRole`, `updateRolePermissions`
+- [x] Mutations: `createProject`, `updateProjectVisibility`, `forkProject`
+- [x] Mutations: `createCompetition`, `submitCompetitionEntry`, `judgeEntry`
+- [x] Queries: `institutionStats`, `recentActivity`, `pendingApprovals`
+- [x] Queries: `users` (filter, pagination), `user(id)`
+- [x] Queries: `sections`, `section(id)`
+- [x] Queries: `projects` (visibility, studentId, viewerId)
+- [x] Queries: `competitions`, `leaderboard`
+- [x] Queries: `roles`, `auditLogs`
+- [x] Input types and pagination (e.g. `UserConnection`, `PaginationInput`)
 
 ### 4.2 REST
 
-- [ ] `POST /api/v1/files/upload` (multipart)
-- [ ] `GET /api/v1/files/:id/download`
-- [ ] `POST /api/v1/execute/code` (code execution)
-- [ ] `GET /api/v1/execute/status/:jobId`
+- [x] `POST /api/v1/files/upload` (multipart)
+- [x] `GET /api/v1/files/:id/download`
+- [x] `POST /api/v1/execute/code` (code execution)
+- [x] `GET /api/v1/execute/status/:jobId`
 
 ### 4.3 tRPC (if used)
 

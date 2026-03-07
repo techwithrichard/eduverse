@@ -8,7 +8,10 @@ import { ApolloServer } from "apollo-server-express";
 import { readFileSync } from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import { prisma } from "@eduverse/database";
 import { resolvers } from "./resolvers.js";
+import { createContext } from "./context.js";
+import v1Router from "./routes/v1/index.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const typeDefs = readFileSync(
@@ -19,10 +22,12 @@ const typeDefs = readFileSync(
 const app = express();
 app.use(cors());
 app.use(express.json());
+app.use("/api/v1", v1Router);
 
 const apollo = new ApolloServer({
   typeDefs,
   resolvers,
+  context: () => createContext(prisma),
 });
 
 async function start() {
