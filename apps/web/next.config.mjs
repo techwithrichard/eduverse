@@ -12,6 +12,11 @@ const nextConfig = {
   transpilePackages: ["@eduverse/ui", "@eduverse/utils", "@eduverse/types"],
   // Reduce risk of stale chunk references (e.g. after dev server restart)
   onDemandEntries: { maxInactiveAge: 60 * 1000, pagesBufferLength: 5 },
+  async redirects() {
+    return [
+      { source: "/favicon.ico", destination: "/icon.svg", permanent: false },
+    ];
+  },
 };
 
 export default nextConfig;

@@ -1,12 +1,20 @@
+import dynamic from "next/dynamic";
 import type { Metadata } from "next";
+import { SkipLink } from "@/components/a11y/skip-link";
 import { AuthSessionProvider } from "@/components/providers/session-provider";
-import { GlobalSearch } from "@/components/search/global-search";
+import { ThemeProvider } from "@/components/theme-provider";
 import { getSession } from "@/lib/auth/server";
 import "./globals.css";
+
+const GlobalSearch = dynamic(
+  () => import("@/components/search/global-search").then((m) => ({ default: m.GlobalSearch })),
+  { ssr: false }
+);
 
 export const metadata: Metadata = {
   title: "Eduverse Code",
   description: "Institutional Learning Management System for coding education",
+  icons: { icon: "/icon.svg" },
 };
 
 export default async function RootLayout({
@@ -16,12 +24,17 @@ export default async function RootLayout({
 }>) {
   const session = await getSession();
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
-        <AuthSessionProvider session={session}>
-          <GlobalSearch />
-          {children}
-        </AuthSessionProvider>
+        <ThemeProvider>
+          <AuthSessionProvider session={session}>
+            <SkipLink />
+            <GlobalSearch />
+            <div id="main-content" role="main" tabIndex={-1} className="min-h-screen">
+              {children}
+            </div>
+          </AuthSessionProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

@@ -348,7 +348,18 @@ async function trySeed(): Promise<string | null> {
     }),
   ]);
 
-  // 8. UserRole assignments
+  // 8. Parent/guardian user (for Family portal; access is via GuardianStudent link, no role required)
+  const parentUser = await prisma.user.create({
+    data: {
+      institutionId: institution.id,
+      email: "parent1@demo-eduverse.local",
+      password: hashedPassword,
+      profile: { firstName: "Pat", lastName: "Parent", username: "parent1" },
+      status: "ACTIVE",
+    },
+  });
+
+  // 9. UserRole assignments
   await prisma.userRole.create({
     data: { userId: adminUser.id, roleId: roleAdmin.id },
   });
@@ -363,7 +374,20 @@ async function trySeed(): Promise<string | null> {
     )
   );
 
-  // 9. Enroll students in sections (e.g. 2 per section for 6 sections = 12 enrollments; 6 students → 1 each in first 6 sections or spread)
+  // 10. Guardian–student link (parent can view student in Family portal)
+  await prisma.guardianStudent.create({
+    data: {
+      guardianId: parentUser.id,
+      studentId: students[0].id,
+      relationship: "Parent",
+      isPrimary: true,
+      canViewGrades: true,
+      canViewPortfolio: true,
+      canCommunicate: true,
+    },
+  });
+
+  // 11. Enroll students in sections (e.g. 2 per section for 6 sections = 12 enrollments; 6 students → 1 each in first 6 sections or spread)
   await Promise.all([
     prisma.enrollment.create({
       data: { studentId: students[0].id, sectionId: sections[0].id, status: "ACTIVE" },
@@ -385,7 +409,7 @@ async function trySeed(): Promise<string | null> {
     }),
   ]);
 
-  // 10. Class schedules: assign teachers to section+subject (schedule JSON: days, startTime, endTime)
+  // 12. Class schedules: assign teachers to section+subject (schedule JSON: days, startTime, endTime)
   const scheduleJson = { days: ["Mon", "Wed"], startTime: "10:00", endTime: "11:30" };
   await Promise.all([
     prisma.classSchedule.create({
@@ -433,8 +457,9 @@ async function trySeed(): Promise<string | null> {
   console.log("Seed completed:");
   console.log("  - 1 institution:", institution.slug);
   console.log("  - 2 branches, 3 grade levels, 6 sections");
-  console.log("  - 10 users (1 admin, 3 teachers, 6 students)");
+  console.log("  - 11 users (1 admin, 3 teachers, 6 students, 1 parent)");
   console.log("  - 2 subjects: CS-101, CS-102");
+  console.log("  - 1 guardian–student link (parent1 ↔ student1)");
   console.log("  - Enrollments and class schedules created.");
   console.log("  Demo password for all users:", DEFAULT_PASSWORD);
   return null;

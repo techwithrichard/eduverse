@@ -18,9 +18,11 @@ const LIMIT = 50;
 export function UsersPageClient({
   roles,
   sectionsForSelect,
+  branches = [],
 }: {
   roles: Role[];
   sectionsForSelect: { id: string; name: string; gradeLevel: { name: string } }[];
+  branches?: { id: string; name: string }[];
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -32,6 +34,7 @@ export function UsersPageClient({
   const [searchDebounced, setSearchDebounced] = useState(searchParams.get("search") ?? "");
   const [roleFilter, setRoleFilter] = useState(searchParams.get("role") ?? "");
   const [statusFilter, setStatusFilter] = useState(searchParams.get("status") ?? "");
+  const [branchFilter, setBranchFilter] = useState(searchParams.get("branchId") ?? "");
   const [sortBy, setSortBy] = useState(searchParams.get("sortBy") ?? "email");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">((searchParams.get("sortOrder") as "asc" | "desc") ?? "asc");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -55,6 +58,7 @@ export function UsersPageClient({
       if (cursor) params.set("cursor", cursor);
       if (roleFilter) params.set("role", roleFilter);
       if (statusFilter) params.set("status", statusFilter);
+      if (branchFilter) params.set("branchId", branchFilter);
       if (searchDebounced) params.set("search", searchDebounced);
       const res = await fetch(`/api/admin/users?${params}`);
       if (!res.ok) {
@@ -68,7 +72,7 @@ export function UsersPageClient({
       setTotalCount(data.totalCount);
       setLoading(false);
     },
-    [sortBy, sortOrder, roleFilter, statusFilter, searchDebounced]
+    [sortBy, sortOrder, roleFilter, statusFilter, branchFilter, searchDebounced]
   );
 
   useEffect(() => {
@@ -80,10 +84,11 @@ export function UsersPageClient({
     if (searchDebounced) q.set("search", searchDebounced);
     if (roleFilter) q.set("role", roleFilter);
     if (statusFilter) q.set("status", statusFilter);
+    if (branchFilter) q.set("branchId", branchFilter);
     if (sortBy !== "email") q.set("sortBy", sortBy);
     if (sortOrder !== "asc") q.set("sortOrder", sortOrder);
     router.replace(`/admin/users${q.toString() ? `?${q}` : ""}`, { scroll: false });
-  }, [searchDebounced, roleFilter, statusFilter, sortBy, sortOrder, router]);
+  }, [searchDebounced, roleFilter, statusFilter, branchFilter, sortBy, sortOrder, router]);
 
   const loadMore = () => {
     if (nextCursor && !loading) fetchUsers(nextCursor);
@@ -188,6 +193,20 @@ export function UsersPageClient({
           <option value="PENDING">Pending</option>
           <option value="SUSPENDED">Suspended</option>
         </select>
+        {branches.length > 0 && (
+          <select
+            value={branchFilter}
+            onChange={(e) => setBranchFilter(e.target.value)}
+            className="rounded border border-input bg-background px-3 py-2 text-sm"
+          >
+            <option value="">All branches</option>
+            {branches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
 
       {/* Bulk actions bar */}

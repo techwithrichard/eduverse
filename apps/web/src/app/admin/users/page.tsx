@@ -9,7 +9,7 @@ export default async function AdminUsersPage() {
   if (!session?.user?.institutionId) redirect("/login");
   const institutionId = session.user.institutionId;
 
-  const [roles, sections] = await Promise.all([
+  const [roles, sections, branches] = await Promise.all([
     prisma.role.findMany({
       where: { institutionId },
       orderBy: { hierarchyLevel: "asc" },
@@ -18,6 +18,11 @@ export default async function AdminUsersPage() {
       where: { branch: { institutionId } },
       include: { gradeLevel: { select: { name: true } } },
       orderBy: [{ gradeLevel: { sequence: "asc" } }, { name: "asc" }],
+    }),
+    prisma.branch.findMany({
+      where: { institutionId },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true },
     }),
   ]);
 
@@ -29,7 +34,11 @@ export default async function AdminUsersPage() {
 
   return (
     <Suspense fallback={<div className="text-muted-foreground">Loading users…</div>}>
-      <UsersPageClient roles={roles} sectionsForSelect={sectionsForSelect} />
+      <UsersPageClient
+        roles={roles}
+        sectionsForSelect={sectionsForSelect}
+        branches={branches}
+      />
     </Suspense>
   );
 }

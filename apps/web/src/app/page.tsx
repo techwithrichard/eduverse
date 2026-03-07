@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Button } from "@eduverse/ui";
+import { SignOutButton } from "@/components/auth/sign-out-button";
+import { HomeClient } from "@/components/home-client";
 import { getSession } from "@/lib/auth/server";
 
 export default async function HomePage() {
@@ -10,9 +12,10 @@ export default async function HomePage() {
       <p className="mb-8 text-muted-foreground">
         Institutional Learning Management System — K-12 & Coding Academies
       </p>
-      <div className="flex gap-3">
+      <div className="flex flex-wrap items-center justify-center gap-3">
         {session?.user ? (
           <>
+            <HomeClient />
             <span className="text-sm text-muted-foreground">
               {session.user.profile?.firstName ?? session.user.email}
             </span>
@@ -26,16 +29,28 @@ export default async function HomePage() {
               <Link href="/learn">My projects</Link>
             </Button>
             <Button asChild variant="outline">
+              <Link href="/family">Family</Link>
+            </Button>
+            <Button asChild variant="outline">
               <Link href="/competitions">Competitions</Link>
             </Button>
-            <Button asChild variant="ghost">
-              <Link href="/api/auth/signout">Sign out</Link>
+            <Button asChild variant="outline">
+              <Link href="/settings">Settings</Link>
             </Button>
+            <SignOutButton>
+              <span className="inline-flex items-center justify-center rounded-md text-sm font-medium hover:bg-accent hover:text-accent-foreground h-9 px-4 py-2">Sign out</span>
+            </SignOutButton>
           </>
         ) : (
-          <Button asChild>
-            <Link href="/login">Sign in</Link>
-          </Button>
+          <>
+            <HomeClient />
+            <Button asChild>
+              <Link href="/login">Sign in</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/register">Request access</Link>
+            </Button>
+          </>
         )}
       </div>
     </main>

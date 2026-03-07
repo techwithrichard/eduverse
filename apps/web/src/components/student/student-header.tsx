@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { NotificationBell } from "@/components/notifications/notification-bell";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export function StudentHeader({ name }: { name: string }) {
   return (
@@ -15,7 +16,11 @@ export function StudentHeader({ name }: { name: string }) {
         </Link>
       </div>
       <div className="flex items-center gap-2">
+        <ThemeToggle />
         <NotificationBell />
+        <Link href="/settings" className="text-sm text-muted-foreground hover:text-foreground">
+          Settings
+        </Link>
         <span className="text-sm text-muted-foreground">{name}</span>
       </div>
     </header>

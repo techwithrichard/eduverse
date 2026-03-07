@@ -1,5 +1,6 @@
 import { RequireTeacherOrAdmin } from "@/components/auth/require-permission";
 import { NotificationBell } from "@/components/notifications/notification-bell";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { getSession } from "@/lib/auth/server";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -27,7 +28,11 @@ export default async function TeacherLayout({ children }: { children: ReactNode 
             </Link>
           </div>
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <NotificationBell />
+            <Link href="/settings" className="text-sm text-muted-foreground hover:text-foreground">
+              Settings
+            </Link>
             <span className="text-sm text-muted-foreground">{name}</span>
           </div>
         </header>

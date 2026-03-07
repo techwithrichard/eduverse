@@ -1,14 +1,14 @@
 /**
  * Server-side auth: getSession and checkPermission for server components/actions.
+ * getSession is cached per-request so layout + page don't double-fetch.
  */
+import { cache } from "react";
 import { getServerSession } from "next-auth";
 import { authOptions } from "./options";
 import { checkPermission as checkPerm } from "./permissions";
 import type { PermissionContext } from "./permissions";
 
-export async function getSession() {
-  return getServerSession(authOptions);
-}
+export const getSession = cache(async () => getServerSession(authOptions));
 
 export async function requireSession() {
   const session = await getSession();

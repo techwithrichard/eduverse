@@ -19,36 +19,67 @@ export const authOptions: NextAuthOptions = {
         institutionSlug: { label: "Institution", type: "text" },
       },
       async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) return null;
+        if (!credentials?.email || !credentials?.password) {
+          throw new Error("Email and password are required.");
+        }
         const slug = (credentials.institutionSlug as string)?.trim() || "demo-eduverse";
 
-        const institution = await prisma.institution.findUnique({
-          where: { slug },
-          select: { id: true, slug: true },
-        });
-        if (!institution) return null;
+        let institution: { id: string; slug: string } | null = null;
+        try {
+          institution = await prisma.institution.findUnique({
+            where: { slug },
+            select: { id: true, slug: true },
+          });
+        } catch (err) {
+          console.error("Auth: database error looking up institution", err);
+          throw new Error("Service temporarily unavailable. Please try again.");
+        }
+        if (!institution) {
+          throw new Error("Institution not found. Check the institution slug (e.g. demo-eduverse).");
+        }
 
-        const user = await prisma.user.findUnique({
-          where: {
-            institutionId_email: {
-              institutionId: institution.id,
-              email: credentials.email.trim().toLowerCase(),
-            },
-          },
-          include: {
-            userRoles: {
-              include: {
-                role: true,
+        let user: Awaited<ReturnType<typeof prisma.user.findUnique<{
+          where: { institutionId_email: { institutionId: string; email: string } };
+          include: { userRoles: { include: { role: true } } };
+        }>>> = null;
+        try {
+          user = await prisma.user.findUnique({
+            where: {
+              institutionId_email: {
+                institutionId: institution.id,
+                email: credentials.email.trim().toLowerCase(),
               },
             },
-          },
-        });
-        if (!user || user.status === "ARCHIVED") return null;
+            include: {
+              userRoles: {
+                include: {
+                  role: true,
+                },
+              },
+            },
+          });
+        } catch (err) {
+          console.error("Auth: database error looking up user", err);
+          throw new Error("Service temporarily unavailable. Please try again.");
+        }
+        if (!user || user.status === "ARCHIVED") {
+          throw new Error("No account found for this email and institution.");
+        }
 
-        const password = user.password;
-        if (!password) return null;
-        const ok = await compare(credentials.password, password);
-        if (!ok) return null;
+        const storedPassword = user.password;
+        if (!storedPassword) {
+          throw new Error("This account cannot sign in with a password. Contact your school.");
+        }
+        let ok = false;
+        try {
+          ok = await compare(credentials.password, storedPassword);
+        } catch (err) {
+          console.error("Auth: password compare error", err);
+          throw new Error("Service temporarily unavailable. Please try again.");
+        }
+        if (!ok) {
+          throw new Error("Wrong password. Try again or reset your password.");
+        }
 
         const rolePermissionsJson = user.userRoles.flatMap((ur) => {
           const perms = ur.role.permissions as unknown;

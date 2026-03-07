@@ -29,11 +29,17 @@ export async function GET(req: Request) {
   const role = searchParams.get("role") ?? undefined;
   const status = searchParams.get("status") ?? undefined;
   const search = searchParams.get("search")?.trim() || undefined;
+  const branchId = searchParams.get("branchId") ?? undefined;
 
   const where: Prisma.UserWhereInput = { institutionId, status: { not: "ARCHIVED" } };
   if (status) where.status = status as "ACTIVE" | "PENDING" | "SUSPENDED";
   if (role) where.userRoles = { some: { role: { name: role } } };
   if (search) where.email = { contains: search, mode: "insensitive" };
+  if (branchId) {
+    where.enrollments = {
+      some: { status: "ACTIVE", section: { branchId } },
+    };
+  }
 
   const orderBy: Prisma.UserOrderByWithRelationInput =
     sortBy === "lastLoginAt"

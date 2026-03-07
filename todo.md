@@ -251,24 +251,24 @@ Use Framer Motion for transitions.
 
 ## 16. Integration & App Router (Next.js)
 
-- [ ] App Router structure: `/(admin)/admin/*`, `/(student)/learn/*`, `/(auth)/login`, `register`
-- [ ] API routes for GraphQL and REST
-- [ ] Role-based navigation (admin vs teacher vs student vs parent)
-- [ ] Global search (Command+K)
-- [ ] Notification bell + real-time indicator
-- [ ] Settings: profile, privacy, preferences
-- [ ] Error boundaries and loading states
-- [ ] Dark mode toggle + system preference detection
+- [x] App Router structure: `/(admin)/admin/*`, `/(student)/learn/*`, `/(auth)/login`, `register`
+- [x] API routes for GraphQL and REST
+- [x] Role-based navigation (admin vs teacher vs student vs parent)
+- [x] Global search (Command+K)
+- [x] Notification bell + real-time indicator
+- [x] Settings: profile, privacy, preferences
+- [x] Error boundaries and loading states
+- [x] Dark mode toggle + system preference detection
 
 ---
 
 ## 17. Enterprise & Compliance (Phase 4)
 
-- [ ] Advanced RBAC builder (custom roles, permission templates)
-- [ ] Multi-branch support (branch-scoped data and UI)
-- [ ] API integrations: LMS, SIS (stub or first connector)
-- [ ] Data export/backup (e.g. CSV, JSON, scheduled)
-- [ ] Compliance auditing (audit log queries, retention, export)
+- [x] Advanced RBAC builder (custom roles, permission templates)
+- [x] Multi-branch support (branch-scoped data and UI)
+- [x] API integrations: LMS, SIS (stub or first connector)
+- [x] Data export/backup (e.g. CSV, JSON, scheduled)
+- [x] Compliance auditing (audit log queries, retention, export)
 
 ---
 

@@ -7,6 +7,7 @@
 import { Suspense, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { Button } from "@eduverse/ui";
 
 function getInstitutionSlug(): string {
@@ -43,15 +44,21 @@ function LoginForm() {
       const res = await signIn("credentials", {
         email: email.trim().toLowerCase(),
         password,
-        institutionSlug: slug,
+        institutionSlug: slug.trim() || "demo-eduverse",
         redirect: false,
       });
-      if (res?.error) {
-        setError("Invalid email, password, or institution.");
+      if (!res) {
+        setError("Sign-in failed. Please try again.");
+        return;
+      }
+      if (res.error) {
+        setError(typeof res.error === "string" ? res.error : "Invalid email, password, or institution.");
         return;
       }
       const callback = searchParams.get("callbackUrl") || "/";
       window.location.href = callback;
+    } catch (err) {
+      setError("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -113,18 +120,26 @@ function LoginForm() {
             />
           </div>
           {error && (
-            <p className="text-sm text-red-600" role="alert">
+            <div
+              role="alert"
+              aria-live="assertive"
+              className="rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800 dark:border-red-800 dark:bg-red-950/50 dark:text-red-200"
+            >
               {error}
-            </p>
+            </div>
           )}
           <Button type="submit" className="w-full" disabled={loading}>
             {loading ? "Signing in…" : "Sign in"}
           </Button>
         </form>
         <p className="mt-4 text-center text-sm text-muted-foreground">
-          Parent or guardian?{" "}
+          Don&apos;t have an account?{" "}
+          <Link href="/register" className="font-medium text-primary hover:underline">
+            Request access
+          </Link>
+          {" · "}
           <a href="/family" className="font-medium text-primary hover:underline">
-            Family portal →
+            Family portal
           </a>
         </p>
       </div>
