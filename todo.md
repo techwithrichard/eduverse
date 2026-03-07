@@ -142,11 +142,11 @@ Generated from `requirements.md`. Track all development work here. Use `[ ]` / `
 
 ## 7. RBAC Management UI
 
-- [ ] **PermissionMatrix** component: grid (resources × actions), scope (All / Assigned / None)
-- [ ] Visual diff for unsaved permission changes
-- [ ] “Copy from Role” dropdown
-- [ ] Warnings for conflicting permissions (e.g. delete without read)
-- [ ] Optional JSON editor for advanced users
+- [x] **PermissionMatrix** component: grid (resources × actions), scope (All / Assigned / Own / None)
+- [x] Visual diff for unsaved permission changes
+- [x] “Copy from Role” dropdown
+- [x] Warnings for conflicting permissions (e.g. delete without read)
+- [x] Optional JSON editor for advanced users
 
 ---
 

@@ -13,8 +13,13 @@ export function RolesPageClient({ roles }: RolesPageClientProps) {
   const [selectedId, setSelectedId] = useState(roles[0]?.id ?? "");
   const [permissions, setPermissions] = useState<unknown>(null);
   const [saving, setSaving] = useState(false);
+  const [copyFromRoleId, setCopyFromRoleId] = useState<string | null>(null);
 
   const selected = roles.find((r) => r.id === selectedId);
+  const otherRoles = roles.filter((r) => r.id !== selectedId);
+  const copyFromPermissions = copyFromRoleId
+    ? roles.find((r) => r.id === copyFromRoleId)?.permissions
+    : undefined;
 
   async function handleSave() {
     if (!selectedId || !Array.isArray(permissions)) return;
@@ -68,6 +73,14 @@ export function RolesPageClient({ roles }: RolesPageClientProps) {
           }}
           onChange={(p) => setPermissions(p)}
           readOnly={false}
+          otherRoles={otherRoles.map((r) => ({
+            id: r.id,
+            name: r.name,
+            permissions: r.permissions,
+          }))}
+          onCopyFromRole={(id) => setCopyFromRoleId(id || null)}
+          copyFromPermissions={copyFromPermissions}
+          onCopyApplied={() => setCopyFromRoleId(null)}
         />
       )}
     </div>
