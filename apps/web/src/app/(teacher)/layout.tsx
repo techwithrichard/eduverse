@@ -1,4 +1,5 @@
 import { RequireTeacherOrAdmin } from "@/components/auth/require-permission";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import { getSession } from "@/lib/auth/server";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -25,7 +26,10 @@ export default async function TeacherLayout({ children }: { children: ReactNode 
               Assignments
             </Link>
           </div>
-          <span className="text-sm text-muted-foreground">{name}</span>
+          <div className="flex items-center gap-2">
+            <NotificationBell />
+            <span className="text-sm text-muted-foreground">{name}</span>
+          </div>
         </header>
         <main className="flex-1 p-4">{children}</main>
       </div>

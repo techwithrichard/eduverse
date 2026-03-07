@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/options";
 import { prisma } from "@eduverse/database";
 import type { AssignmentType } from "@prisma/client";
+import { notifyUsers } from "@/lib/notifications";
 
 /**
  * GET /api/assignments
@@ -123,7 +124,7 @@ export async function POST(req: Request) {
   }
   const schedule = await prisma.classSchedule.findUnique({
     where: { id: scheduleId },
-    select: { teacherId: true },
+    select: { teacherId: true, sectionId: true },
   });
   if (!schedule) {
     return NextResponse.json({ error: "Schedule not found" }, { status: 404 });
@@ -160,6 +161,20 @@ export async function POST(req: Request) {
       allowLateSubmit,
     },
   });
+
+  // Notify students in class (requirements 7.2: Assignment posted → In-app, Email)
+  const enrollments = await prisma.enrollment.findMany({
+    where: { sectionId: schedule.sectionId, status: "ACTIVE" },
+    select: { studentId: true },
+  });
+  const studentIds = enrollments.map((e) => e.studentId);
+  if (studentIds.length > 0) {
+    await notifyUsers(studentIds, "ASSIGNMENT_POSTED", `New assignment: ${title}`, {
+      body: description ?? undefined,
+      linkUrl: `/learn/assignments/${assignment.id}`,
+    }).catch(() => {});
+  }
+
   return NextResponse.json({
     ...assignment,
     dueDate: assignment.dueDate?.toISOString() ?? null,

@@ -83,6 +83,7 @@ model User {
   guardianOf        GuardianStudent[] @relation("GuardianToStudent")
   studentOf         GuardianStudent[] @relation("StudentToGuardian")
   auditLogs         AuditLog[]
+  notifications     Notification[]
 
   @@unique([institutionId, email])
   @@map("users")
@@ -452,6 +453,43 @@ model AuditLog {
   @@index([userId, createdAt])
   @@index([action, createdAt])
   @@map("audit_logs")
+}
+
+// ==================== NOTIFICATIONS (requirements 7.2) ====================
+// Event → channel mapping: Assignment posted, Grade published, Competition starting, Project featured, Account approval
+// Channels: IN_APP, EMAIL, SMS, PUSH, SLACK
+
+model Notification {
+  id         String    @id @default(cuid())
+  userId     String
+  eventType  NotificationEventType
+  channel    NotificationChannel @default(IN_APP)
+  title      String
+  body       String?
+  linkUrl    String?   // e.g. /learn/assignments/xyz
+  readAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}
+
+enum NotificationEventType {
+  ASSIGNMENT_POSTED
+  GRADE_PUBLISHED
+  COMPETITION_STARTING
+  PROJECT_FEATURED
+  ACCOUNT_APPROVAL_NEEDED
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  SMS
+  PUSH
+  SLACK
 }
 
 model GuardianStudent {

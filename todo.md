@@ -234,10 +234,10 @@ Use Framer Motion for transitions.
 
 ## 14. Notifications
 
-- [ ] In-app notifications (list + read state)
-- [ ] Event → channel mapping: Assignment posted, Grade published, Competition starting, Project featured, Account approval
-- [ ] Channels: In-app, Email (and SMS/Slack where specified)
-- [ ] Real-time delivery via `/ws/notifications/:userId`
+- [x] In-app notifications (list + read state)
+- [x] Event → channel mapping: Assignment posted, Grade published, Competition starting, Project featured, Account approval
+- [x] Channels: In-app, Email (and SMS/Slack where specified)
+- [x] Real-time delivery via `/ws/notifications/:userId`
 
 ---
 

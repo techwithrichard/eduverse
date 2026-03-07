@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/options";
 import { prisma } from "@eduverse/database";
+import { notifyUser } from "@/lib/notifications";
 
 /**
  * PATCH /api/submissions/[id] — grade submission (teacher or admin)
@@ -55,6 +56,17 @@ export async function PATCH(
       content: restContent,
     },
   });
+
+  // Notify student (requirements 7.2: Grade published → In-app, Email, SMS)
+  await notifyUser(
+    submission.studentId,
+    "GRADE_PUBLISHED",
+    `Grade published: ${submission.assignment.title}`,
+    {
+      body: feedback ?? (teacherScore !== undefined ? `Score: ${teacherScore}/${submission.assignment.maxPoints}` : undefined),
+      linkUrl: `/learn/assignments/${submission.assignmentId}`,
+    }
+  ).catch(() => {});
 
   return NextResponse.json({
     id: updated.id,
