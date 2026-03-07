@@ -182,15 +182,15 @@ Generated from `requirements.md`. Track all development work here. Use `[ ]` / `
 
 ## 10. Competition Module
 
-- [ ] Competition list page: filters (scope, status, type)
-- [ ] Competition detail: registration, rules, eligibility check, countdown
-- [ ] **CompetitionArena**: problem panel, code editor, language selector, test runner, submit + confirmation
-- [ ] Arena states: Registration → Active → Judging → Results
-- [ ] Leaderboard: real-time (e.g. 10s refresh), final, historical (filters)
-- [ ] Leaderboard metrics: XP, Problems Solved, Competition Wins; timeframe (Week, Month, All Time)
-- [ ] Privacy-aware display names (ANONYMOUS, INITIALS, USERNAME, REAL_NAME)
-- [ ] Top 3 podium + scrollable list
-- [ ] Judging UI for teachers (score, feedback, approve)
+- [x] Competition list page: filters (scope, status, type)
+- [x] Competition detail: registration, rules, eligibility check, countdown
+- [x] **CompetitionArena**: problem panel, code editor, language selector, test runner, submit + confirmation
+- [x] Arena states: Registration → Active → Judging → Results
+- [x] Leaderboard: real-time (e.g. 10s refresh), final, historical (filters)
+- [x] Leaderboard metrics: XP, Problems Solved, Competition Wins; timeframe (Week, Month, All Time)
+- [x] Privacy-aware display names (ANONYMOUS, INITIALS, USERNAME, REAL_NAME)
+- [x] Top 3 podium + scrollable list
+- [x] Judging UI for teachers (score, feedback, approve)
 
 Use Framer Motion for transitions.
 

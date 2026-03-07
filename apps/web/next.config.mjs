@@ -10,6 +10,8 @@ config({ path: path.resolve(__dirname, "../../.env") });
 const nextConfig = {
   reactStrictMode: true,
   transpilePackages: ["@eduverse/ui", "@eduverse/utils", "@eduverse/types"],
+  // Reduce risk of stale chunk references (e.g. after dev server restart)
+  onDemandEntries: { maxInactiveAge: 60 * 1000, pagesBufferLength: 5 },
 };
 
 export default nextConfig;

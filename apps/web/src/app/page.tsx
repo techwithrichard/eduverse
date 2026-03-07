@@ -25,6 +25,9 @@ export default async function HomePage() {
             <Button asChild variant="outline">
               <Link href="/learn">My projects</Link>
             </Button>
+            <Button asChild variant="outline">
+              <Link href="/competitions">Competitions</Link>
+            </Button>
             <Button asChild variant="ghost">
               <Link href="/api/auth/signout">Sign out</Link>
             </Button>

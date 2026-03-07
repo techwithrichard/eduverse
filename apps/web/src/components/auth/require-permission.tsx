@@ -5,7 +5,8 @@
  */
 import { usePermission } from "@/hooks/use-permission";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 
 interface RequirePermissionProps {
   action: string;
@@ -37,17 +38,26 @@ export function RequirePermission({
   return <>{children}</>;
 }
 
+const LOADING_TIMEOUT_MS = 8000;
+
 /**
  * Wrapper that requires School Admin role (for admin layout or pages).
  */
 export function RequireAdmin({ children, fallback }: { children: React.ReactNode; fallback?: React.ReactNode }) {
   const { canAccessAdmin, status } = usePermission();
   const router = useRouter();
+  const [loadingTimedOut, setLoadingTimedOut] = useState(false);
 
   useEffect(() => {
     if (status === "unauthenticated") router.replace("/login");
     else if (status === "authenticated" && !canAccessAdmin) router.replace("/");
   }, [status, canAccessAdmin, router]);
+
+  useEffect(() => {
+    if (status !== "loading") return;
+    const t = setTimeout(() => setLoadingTimedOut(true), LOADING_TIMEOUT_MS);
+    return () => clearTimeout(t);
+  }, [status]);
 
   if (status === "loading") {
     return (
@@ -55,6 +65,14 @@ export function RequireAdmin({ children, fallback }: { children: React.ReactNode
         <div className="text-center">
           <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
           <p className="mt-3 text-sm text-muted-foreground">Loading…</p>
+          {loadingTimedOut && (
+            <p className="mt-4 text-sm text-muted-foreground">
+              Taking too long?{" "}
+              <Link href="/login" className="text-primary hover:underline">
+                Sign in again
+              </Link>
+            </p>
+          )}
         </div>
       </div>
     );

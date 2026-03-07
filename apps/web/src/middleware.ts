@@ -15,11 +15,14 @@ export default withAuth({
         const isAdmin = roleNames.includes("School Admin");
         return isAdmin;
       }
+      if (path.startsWith("/competitions")) {
+        return !!token;
+      }
       return true;
     },
   },
 });
 
 export const config = {
-  matcher: ["/admin/:path*", "/learn/:path*"],
+  matcher: ["/admin/:path*", "/learn/:path*", "/competitions/:path*"],
 };

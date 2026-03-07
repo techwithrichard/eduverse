@@ -23,6 +23,9 @@ export default async function LearnPage() {
             <Link href="/learn/assignments" className="text-sm text-muted-foreground hover:text-foreground">
               Assignments
             </Link>
+            <Link href="/competitions" className="text-sm text-muted-foreground hover:text-foreground">
+              Competitions
+            </Link>
           </div>
           <span className="text-sm text-muted-foreground">Hi, {name}</span>
         </div>
