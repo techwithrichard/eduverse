@@ -44,16 +44,16 @@ Generated from `requirements.md`. Track all development work here. Use `[ ]` / `
 
 ## 3. Authentication & RBAC
 
-- [ ] **NextAuth.js**: credentials provider + JWT strategy
-- [ ] Login page with institution slug / subdomain detection (e.g. `acme.eduverse.local`)
-- [ ] Route protection middleware (permission-based)
-- [ ] Permission helpers: `checkPermission(user, resource, action, context)`
-- [ ] `requirePermission()` HOC (or equivalent) for components
-- [ ] `usePermission()` hook
-- [ ] Role management page with **PermissionMatrix** UI
-- [ ] User table with role assignment dropdown
-- [ ] SSO-ready setup (NextAuth providers; config later)
-- [ ] REST: `POST/refresh/logout` for auth (`/api/v1/auth/*`)
+- [x] **NextAuth.js**: credentials provider + JWT strategy
+- [x] Login page with institution slug / subdomain detection (e.g. `acme.eduverse.local`)
+- [x] Route protection middleware (permission-based)
+- [x] Permission helpers: `checkPermission(user, resource, action, context)`
+- [x] `requirePermission()` HOC (or equivalent) for components
+- [x] `usePermission()` hook
+- [x] Role management page with **PermissionMatrix** UI
+- [x] User table with role assignment dropdown
+- [x] SSO-ready setup (NextAuth providers; config later)
+- [x] REST: `POST/refresh/logout` for auth (`/api/v1/auth/*`)
 
 **Acceptance:** Admin can create teacher; teacher cannot access admin-only pages.
 

@@ -1,0 +1,135 @@
+"use client";
+
+/**
+ * Login page with institution slug / subdomain detection (requirements: acme.eduverse.local).
+ * Slug from: subdomain (acme.eduverse.local), query (?institution=acme), or default demo-eduverse.
+ */
+import { Suspense, useState } from "react";
+import { signIn } from "next-auth/react";
+import { useSearchParams } from "next/navigation";
+import { Button } from "@eduverse/ui";
+
+function getInstitutionSlug(): string {
+  if (typeof window === "undefined") return "demo-eduverse";
+  const host = window.location.hostname;
+  const parts = host.split(".");
+  if (parts.length >= 3) {
+    const sub = parts[0];
+    if (sub && sub !== "www" && sub !== "app") return sub;
+  }
+  const params = new URLSearchParams(window.location.search);
+  const q = params.get("institution");
+  if (q) return q.trim();
+  return "demo-eduverse";
+}
+
+function LoginForm() {
+  const searchParams = useSearchParams();
+  const [slug, setSlug] = useState(() => {
+    const q = searchParams.get("institution");
+    if (q) return q.trim();
+    return getInstitutionSlug();
+  });
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      const res = await signIn("credentials", {
+        email: email.trim().toLowerCase(),
+        password,
+        institutionSlug: slug,
+        redirect: false,
+      });
+      if (res?.error) {
+        setError("Invalid email, password, or institution.");
+        return;
+      }
+      const callback = searchParams.get("callbackUrl") || "/";
+      window.location.href = callback;
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <main className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
+      <div className="w-full max-w-sm rounded-lg border border-border bg-card p-6 shadow-sm">
+        <h1 className="mb-2 text-xl font-semibold text-foreground">Eduverse Code</h1>
+        <p className="mb-6 text-sm text-muted-foreground">
+          Sign in to your institution
+          {slug && (
+            <span className="ml-1 font-medium text-foreground">
+              ({slug})
+            </span>
+          )}
+        </p>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label htmlFor="institution" className="mb-1 block text-sm font-medium text-foreground">
+              Institution
+            </label>
+            <input
+              id="institution"
+              type="text"
+              value={slug}
+              onChange={(e) => setSlug(e.target.value)}
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              placeholder="e.g. demo-eduverse"
+            />
+          </div>
+          <div>
+            <label htmlFor="email" className="mb-1 block text-sm font-medium text-foreground">
+              Email
+            </label>
+            <input
+              id="email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              autoComplete="email"
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              placeholder="you@school.edu"
+            />
+          </div>
+          <div>
+            <label htmlFor="password" className="mb-1 block text-sm font-medium text-foreground">
+              Password
+            </label>
+            <input
+              id="password"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              autoComplete="current-password"
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            />
+          </div>
+          {error && (
+            <p className="text-sm text-red-600" role="alert">
+              {error}
+            </p>
+          )}
+          <Button type="submit" className="w-full" disabled={loading}>
+            {loading ? "Signing in…" : "Sign in"}
+          </Button>
+        </form>
+      </div>
+    </main>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<main className="flex min-h-screen items-center justify-center bg-background"><p className="text-muted-foreground">Loading…</p></main>}>
+      <LoginForm />
+    </Suspense>
+  );
+}
