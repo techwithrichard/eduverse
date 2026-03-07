@@ -1,0 +1,8 @@
+# Eduverse GraphQL schema - minimal for monorepo setup. Full schema in Section 4.
+type Query {
+  health: String!
+}
+
+type Mutation {
+  _empty: String
+}

@@ -1,0 +1,469 @@
+// Eduverse Code - Prisma schema (requirements Section 3)
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== MULTI-TENANCY ====================
+
+model Institution {
+  id            String    @id @default(cuid())
+  name          String
+  slug          String    @unique
+  logo          String?
+  primaryColor  String    @default("#6366f1")
+  tier          Tier      @default(FREE)
+  status        Status    @default(ACTIVE)
+  settings      Json      @default("{}")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  branches      Branch[]
+  users         User[]
+  roles         Role[]
+  academicYears AcademicYear[]
+  subjects      Subject[]
+  competitions  Competition[]
+
+  @@map("institutions")
+}
+
+enum Tier {
+  FREE
+  BASIC
+  PREMIUM
+  ENTERPRISE
+}
+enum Status {
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+}
+
+model Branch {
+  id            String   @id @default(cuid())
+  institutionId String
+  name          String
+  location      String?
+  timezone      String   @default("UTC")
+  settings      Json     @default("{}")
+
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  sections      Section[]
+
+  @@unique([institutionId, name])
+  @@map("branches")
+}
+
+// ==================== USER MANAGEMENT & RBAC ====================
+
+model User {
+  id                String   @id @default(cuid())
+  institutionId     String
+  email             String
+  emailVerified     DateTime?
+  password          String?
+  profile           Json
+  status            UserStatus @default(PENDING)
+  lastLoginAt       DateTime?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  institution       Institution @relation(fields: [institutionId], references: [id])
+  userRoles         UserRole[]
+  enrollments       Enrollment[]
+  taughtClasses     ClassSchedule[]
+  projects          Project[]
+  competitionEntries CompetitionEntry[]
+  submissions       Submission[]
+  guardianOf        GuardianStudent[] @relation("GuardianToStudent")
+  studentOf         GuardianStudent[] @relation("StudentToGuardian")
+  auditLogs         AuditLog[]
+
+  @@unique([institutionId, email])
+  @@map("users")
+}
+
+enum UserStatus {
+  ACTIVE
+  PENDING
+  SUSPENDED
+  ARCHIVED
+}
+
+model Role {
+  id            String   @id @default(cuid())
+  institutionId String
+  name          String
+  isSystemRole  Boolean  @default(false)
+  permissions   Json
+  hierarchyLevel Int
+
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  userRoles     UserRole[]
+
+  @@unique([institutionId, name])
+  @@map("roles")
+}
+
+model UserRole {
+  id          String    @id @default(cuid())
+  userId      String
+  roleId      String
+  assignedBy  String?
+  validFrom   DateTime  @default(now())
+  validUntil  DateTime?
+  context     Json?
+
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        Role      @relation(fields: [roleId], references: [id])
+
+  @@map("user_roles")
+}
+
+// ==================== ACADEMIC STRUCTURE ====================
+
+model AcademicYear {
+  id            String   @id @default(cuid())
+  institutionId String
+  name          String
+  startDate     DateTime
+  endDate       DateTime
+  isCurrent     Boolean  @default(false)
+  status        Status   @default(ACTIVE)
+
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  gradeLevels   GradeLevel[]
+
+  @@unique([institutionId, name])
+  @@map("academic_years")
+}
+
+model GradeLevel {
+  id              String   @id @default(cuid())
+  academicYearId  String
+  name            String
+  sequence        Int
+
+  academicYear    AcademicYear @relation(fields: [academicYearId], references: [id])
+  sections        Section[]
+  curriculum      CurriculumItem[]
+
+  @@map("grade_levels")
+}
+
+model Section {
+  id            String   @id @default(cuid())
+  gradeLevelId  String
+  branchId      String
+  name          String
+  room          String?
+  maxCapacity   Int      @default(30)
+  homeroomTeacherId String?
+
+  gradeLevel    GradeLevel @relation(fields: [gradeLevelId], references: [id])
+  branch        Branch     @relation(fields: [branchId], references: [id])
+  schedules     ClassSchedule[]
+  enrollments   Enrollment[]
+
+  @@unique([gradeLevelId, branchId, name])
+  @@map("sections")
+}
+
+model Subject {
+  id            String   @id @default(cuid())
+  institutionId String
+  code          String
+  name          String
+  description   String?
+  gradeRange    Json
+  prerequisites Json?
+  standards     Json?
+  tools         String[]
+
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  schedules     ClassSchedule[]
+  curriculum    CurriculumItem[]
+
+  @@unique([institutionId, code])
+  @@map("subjects")
+}
+
+model ClassSchedule {
+  id          String   @id @default(cuid())
+  sectionId   String
+  subjectId   String
+  teacherId   String
+  schedule    Json
+  room        String?
+  status      Status   @default(ACTIVE)
+
+  section     Section  @relation(fields: [sectionId], references: [id])
+  subject     Subject  @relation(fields: [subjectId], references: [id])
+  teacher     User     @relation(fields: [teacherId], references: [id])
+  assignments Assignment[]
+
+  @@map("class_schedules")
+}
+
+model Enrollment {
+  id          String   @id @default(cuid())
+  studentId   String
+  sectionId   String
+  status      EnrollmentStatus @default(ACTIVE)
+  enrolledAt  DateTime @default(now())
+  withdrawnAt DateTime?
+
+  student     User     @relation(fields: [studentId], references: [id])
+  section     Section  @relation(fields: [sectionId], references: [id])
+
+  @@unique([studentId, sectionId])
+  @@map("enrollments")
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  TRANSFERRED_WITHDRAWN
+  GRADUATED
+}
+
+// ==================== CURRICULUM & CONTENT ====================
+
+model CurriculumItem {
+  id            String   @id @default(cuid())
+  gradeLevelId  String?
+  subjectId     String?
+  sequence      Int
+  title         String
+  description   String?
+  learningObjectives Json[]
+  estimatedHours Int
+  resources     Json[]
+
+  gradeLevel    GradeLevel? @relation(fields: [gradeLevelId], references: [id])
+  subject       Subject?    @relation(fields: [subjectId], references: [id])
+
+  @@map("curriculum_items")
+}
+
+// ==================== CODING PROJECTS ====================
+
+model Project {
+  id            String   @id @default(cuid())
+  studentId     String
+  title         String
+  description   String?
+  type          ProjectType
+  visibility    Visibility  @default(PRIVATE)
+  content       Json
+  thumbnail     String?
+  forkedFromId  String?
+  status        ProjectStatus @default(DRAFT)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  student       User        @relation(fields: [studentId], references: [id])
+  forkedFrom    Project?    @relation("Forks", fields: [forkedFromId], references: [id])
+  forks         Project[]   @relation("Forks")
+  submissions   Submission[]
+
+  @@map("projects")
+}
+
+enum ProjectType {
+  SCRATCH
+  BLOCKLY
+  PYTHON
+  JAVASCRIPT
+  JAVA
+  CPP
+  ROBOTICS
+}
+enum Visibility {
+  PRIVATE
+  CLASS
+  GRADE
+  SCHOOL
+  DISTRICT
+  PUBLIC
+}
+enum ProjectStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+// ==================== ASSIGNMENTS & GRADING ====================
+
+model Assignment {
+  id              String   @id @default(cuid())
+  scheduleId      String
+  title           String
+  description     String?
+  type            AssignmentType
+  dueDate         DateTime?
+  rubric          Json?
+  starterCode     Json?
+  autoTestCases   Json?
+  maxPoints       Int      @default(100)
+  allowLateSubmit Boolean  @default(false)
+
+  schedule        ClassSchedule @relation(fields: [scheduleId], references: [id])
+  submissions     Submission[]
+
+  @@map("assignments")
+}
+
+enum AssignmentType {
+  PROJECT
+  CODING_CHALLENGE
+  QUIZ
+  PEER_REVIEW
+}
+
+model Submission {
+  id            String   @id @default(cuid())
+  assignmentId  String
+  studentId     String
+  projectId     String?
+  status        SubmissionStatus @default(PENDING)
+  submittedAt   DateTime?
+  content       Json?
+  autoScore     Int?
+  teacherScore  Int?
+  feedback      String?
+  gradedBy      String?
+  gradedAt      DateTime?
+
+  assignment    Assignment @relation(fields: [assignmentId], references: [id])
+  project       Project?   @relation(fields: [projectId], references: [id])
+  student       User       @relation(fields: [studentId], references: [id])
+
+  @@unique([assignmentId, studentId])
+  @@map("submissions")
+}
+
+enum SubmissionStatus {
+  PENDING
+  SUBMITTED
+  GRADED
+  RETURNED
+  LATE
+}
+
+// ==================== COMPETITIONS ====================
+
+model Competition {
+  id            String   @id @default(cuid())
+  institutionId String
+  creatorId     String
+  title         String
+  description   String?
+  type          CompetitionType
+  scope         CompetitionScope
+  status        CompetitionStatus @default(DRAFT)
+  startDate     DateTime
+  endDate       DateTime
+  rules         Json?
+  maxParticipants Int?
+  teamSize      Int      @default(1)
+
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  entries       CompetitionEntry[]
+
+  @@map("competitions")
+}
+
+enum CompetitionType {
+  CODE_GOLF
+  GAME_JAM
+  HACKATHON
+  ALGORITHM_BATTLE
+}
+enum CompetitionScope {
+  CLASS
+  GRADE
+  SCHOOL
+  DISTRICT
+  GLOBAL
+}
+enum CompetitionStatus {
+  DRAFT
+  OPEN
+  IN_PROGRESS
+  JUDGING
+  CLOSED
+}
+
+model CompetitionEntry {
+  id            String   @id @default(cuid())
+  competitionId String
+  studentId     String
+  teamId        String?
+  projectId     String?
+  submittedAt   DateTime?
+  score         Int?
+  rank          Int?
+  feedback      String?
+
+  competition   Competition @relation(fields: [competitionId], references: [id])
+  student       User        @relation(fields: [studentId], references: [id])
+
+  @@unique([competitionId, studentId])
+  @@map("competition_entries")
+}
+
+// ==================== PRIVACY & CONSENT ====================
+
+model PrivacySetting {
+  id                    String   @id @default(cuid())
+  userId                String   @unique
+  defaultProjectVisibility Visibility @default(PRIVATE)
+  parentalConsents      Json
+  leaderboardVisibility String   @default("USERNAME")
+  allowPeerMessaging    Boolean  @default(false)
+  allowPortfolioPublic  Boolean  @default(false)
+
+  @@map("privacy_settings")
+}
+
+// ==================== AUDIT & COMPLIANCE ====================
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  userId      String?
+  action      String
+  resource    String
+  resourceId  String?
+  details     Json?
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  user        User?    @relation(fields: [userId], references: [id])
+
+  @@index([userId, createdAt])
+  @@index([action, createdAt])
+  @@map("audit_logs")
+}
+
+model GuardianStudent {
+  id          String   @id @default(cuid())
+  guardianId  String
+  studentId   String
+  relationship String
+  isPrimary   Boolean  @default(false)
+  canViewGrades Boolean @default(true)
+  canViewPortfolio Boolean @default(true)
+  canCommunicate Boolean @default(true)
+
+  guardian    User   @relation("GuardianToStudent", fields: [guardianId], references: [id])
+  student     User   @relation("StudentToGuardian", fields: [studentId], references: [id])
+
+  @@unique([guardianId, studentId])
+  @@map("guardian_students")
+}
