@@ -1,27 +1,44 @@
 /**
  * Route protection middleware (requirements: permission-based).
- * Protects /admin/* for users with admin permission; redirects unauthenticated to /login.
+ * Protects /admin/*, /learn/*, /competitions/*. Uses getToken (Edge-compatible).
  */
-import { withAuth } from "next-auth/middleware";
+import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { getToken } from "next-auth/jwt";
 
-export default withAuth({
-  pages: { signIn: "/login" },
-  callbacks: {
-    authorized: ({ token, req }) => {
-      const path = req.nextUrl.pathname;
-      if (path.startsWith("/admin")) {
-        if (!token) return false;
-        const roleNames = (token.roleNames as string[]) ?? [];
-        const isAdmin = roleNames.includes("School Admin");
-        return isAdmin;
-      }
-      if (path.startsWith("/competitions")) {
-        return !!token;
-      }
-      return true;
-    },
-  },
-});
+export async function middleware(req: NextRequest) {
+  const path = req.nextUrl.pathname;
+
+  const token = await getToken({
+    req,
+    secret: process.env.NEXTAUTH_SECRET,
+  });
+
+  if (path.startsWith("/admin")) {
+    if (!token) {
+      const signIn = new URL("/login", req.url);
+      signIn.searchParams.set("callbackUrl", req.nextUrl.pathname);
+      return NextResponse.redirect(signIn);
+    }
+    const roleNames = (token.roleNames as string[]) ?? [];
+    const isAdmin = roleNames.includes("School Admin");
+    if (!isAdmin) {
+      return NextResponse.redirect(new URL("/", req.url));
+    }
+    return NextResponse.next();
+  }
+
+  if (path.startsWith("/learn") || path.startsWith("/competitions")) {
+    if (!token) {
+      const signIn = new URL("/login", req.url);
+      signIn.searchParams.set("callbackUrl", req.nextUrl.pathname);
+      return NextResponse.redirect(signIn);
+    }
+    return NextResponse.next();
+  }
+
+  return NextResponse.next();
+}
 
 export const config = {
   matcher: ["/admin/:path*", "/learn/:path*", "/competitions/:path*"],

@@ -2,11 +2,15 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/options";
 import { prisma } from "@eduverse/database";
+import {
+  checkCanEnroll,
+  logEnrollmentTransfer,
+} from "@/lib/enrollment-rules";
 
 /**
  * POST: move a student from one section to another (preserve enrollment history).
  * Body: { studentId, fromSectionId, toSectionId }
- * Old enrollment set to TRANSFERRED_WITHDRAWN; new ACTIVE enrollment created.
+ * Enforces: same-grade rule, max capacity (ACTIVE only). Audit log records transfer.
  */
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
@@ -32,11 +36,9 @@ export async function POST(req: Request) {
   const [fromSection, toSection, existing] = await Promise.all([
     prisma.section.findFirst({
       where: { id: fromSectionId, branch: { institutionId } },
-      include: { _count: { select: { enrollments: true } } },
     }),
     prisma.section.findFirst({
       where: { id: toSectionId, branch: { institutionId } },
-      include: { _count: { select: { enrollments: true } } },
     }),
     prisma.enrollment.findFirst({
       where: { studentId, sectionId: fromSectionId, status: "ACTIVE" },
@@ -49,27 +51,44 @@ export async function POST(req: Request) {
   if (!existing) {
     return NextResponse.json({ error: "Student not enrolled in source section" }, { status: 400 });
   }
-  const targetEnrolled = toSection._count.enrollments;
-  if (targetEnrolled >= toSection.maxCapacity) {
-    return NextResponse.json({ error: "Target section is at capacity", code: "OVER_CAPACITY" }, { status: 400 });
+
+  const canEnroll = await checkCanEnroll(studentId, toSectionId, {
+    excludeEnrollmentId: existing.id,
+  });
+  if (!canEnroll.allowed) {
+    return NextResponse.json(
+      { error: canEnroll.error, code: canEnroll.code },
+      { status: 400 }
+    );
   }
 
   const alreadyInTarget = await prisma.enrollment.findFirst({
     where: { studentId, sectionId: toSectionId, status: "ACTIVE" },
   });
   if (alreadyInTarget) {
-    return NextResponse.json({ error: "Student already enrolled in target section", code: "ALREADY_ENROLLED" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Student already enrolled in target section", code: "ALREADY_ENROLLED" },
+      { status: 400 }
+    );
   }
 
-  await prisma.$transaction([
-    prisma.enrollment.update({
-      where: { id: existing.id },
-      data: { status: "TRANSFERRED_WITHDRAWN", withdrawnAt: new Date() },
-    }),
-    prisma.enrollment.create({
-      data: { studentId, sectionId: toSectionId, status: "ACTIVE" },
-    }),
-  ]);
+  const newEnrollment = await prisma.enrollment.create({
+    data: { studentId, sectionId: toSectionId, status: "ACTIVE" },
+  });
+
+  await prisma.enrollment.update({
+    where: { id: existing.id },
+    data: { status: "TRANSFERRED_WITHDRAWN", withdrawnAt: new Date() },
+  });
+
+  await logEnrollmentTransfer({
+    userId: session.user.id,
+    studentId,
+    fromSectionId,
+    toSectionId,
+    previousEnrollmentId: existing.id,
+    newEnrollmentId: newEnrollment.id,
+  });
 
   return NextResponse.json({ ok: true });
 }

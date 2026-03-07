@@ -34,10 +34,19 @@ export async function GET(
           email: true,
         },
       },
-      project: { select: { id: true, title: true } },
     },
     orderBy: [{ score: "desc" }, { submittedAt: "asc" }],
   });
+
+  const projectIds = entries.map((e) => e.projectId).filter((id): id is string => id != null);
+  const projects =
+    projectIds.length > 0
+      ? await prisma.project.findMany({
+          where: { id: { in: projectIds } },
+          select: { id: true, title: true },
+        })
+      : [];
+  const projectById = new Map(projects.map((p) => [p.id, p]));
 
   const viewerId = session.user.id;
   const list = entries.map((e, index) => {
@@ -59,7 +68,7 @@ export async function GET(
       score: e.score,
       submittedAt: e.submittedAt?.toISOString() ?? null,
       feedback: e.feedback,
-      project: e.project,
+      project: e.projectId != null ? projectById.get(e.projectId) ?? null : null,
     };
   });
 

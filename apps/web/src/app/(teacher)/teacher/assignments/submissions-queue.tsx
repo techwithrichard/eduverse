@@ -12,6 +12,7 @@ type Submission = {
   autoScore: number | null;
   teacherScore: number | null;
   feedback: string | null;
+  regradeRequestedAt: string | null;
   student: { id: string; email: string; profile: unknown };
   project: { id: string; title: string } | null;
 };
@@ -117,6 +118,11 @@ export function SubmissionsQueue({ assignmentId, onClose, onGraded }: Props) {
                   <tr key={s.id} className="border-b border-border last:border-0">
                     <td className="p-3">
                       <span className="font-medium text-foreground">{name}</span>
+                      {s.regradeRequestedAt && (
+                        <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+                          Regrade requested
+                        </span>
+                      )}
                       {s.project && (
                         <a
                           href={`/learn/project/${s.project.id}`}
@@ -135,6 +141,8 @@ export function SubmissionsQueue({ assignmentId, onClose, onGraded }: Props) {
                     <td className="p-3">
                       {s.teacherScore != null ? (
                         <span className="font-medium text-foreground">{s.teacherScore}</span>
+                      ) : s.autoScore != null ? (
+                        <span className="text-muted-foreground">Auto: {s.autoScore}</span>
                       ) : (
                         <span className="text-muted-foreground">—</span>
                       )}

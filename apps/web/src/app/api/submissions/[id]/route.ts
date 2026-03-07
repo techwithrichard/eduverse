@@ -41,6 +41,9 @@ export async function PATCH(
       : undefined;
   const feedback = typeof body.feedback === "string" ? body.feedback : undefined;
 
+  const content = (submission.content as Record<string, unknown>) ?? {};
+  const { regradeRequestedAt: _r, ...restContent } = content;
+
   const updated = await prisma.submission.update({
     where: { id },
     data: {
@@ -49,6 +52,7 @@ export async function PATCH(
       gradedBy: session.user.id,
       gradedAt: new Date(),
       status: "GRADED",
+      content: restContent,
     },
   });
 

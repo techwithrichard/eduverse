@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/options";
 import { prisma } from "@eduverse/database";
 import type { Prisma } from "@eduverse/database";
+import { checkCanEnroll } from "@/lib/enrollment-rules";
 
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 100;
@@ -128,8 +129,14 @@ export async function POST(req: Request) {
     include: { userRoles: { include: { role: true } } },
   });
 
+  const enrollmentSkipped: { sectionId: string; reason: string; code: string }[] = [];
   if (body.sectionIds?.length && user.userRoles.some((ur) => ur.role.name === "Student")) {
     for (const sectionId of body.sectionIds) {
+      const can = await checkCanEnroll(user.id, sectionId);
+      if (!can.allowed) {
+        enrollmentSkipped.push({ sectionId, reason: can.error, code: can.code });
+        continue;
+      }
       await prisma.enrollment.create({
         data: { studentId: user.id, sectionId },
       }).catch(() => {});
@@ -143,5 +150,6 @@ export async function POST(req: Request) {
     status: user.status,
     userRoles: user.userRoles,
     message: body.sendWelcomeEmail !== false ? "User created. Send welcome email via your provider." : "User created.",
+    ...(enrollmentSkipped.length > 0 && { enrollmentSkipped }),
   });
 }

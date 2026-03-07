@@ -206,14 +206,14 @@ Use Framer Motion for transitions.
 
 ### 11.2 Enrollment Rules
 
-- [ ] Block enrollment in two sections of same grade at once
-- [ ] Enforce section max capacity; optional waitlist
-- [ ] Preserve transfer history (audit)
-- [ ] Auto-unenroll from previous year when new academic year starts
+- [x] Block enrollment in two sections of same grade at once
+- [x] Enforce section max capacity; optional waitlist
+- [x] Preserve transfer history (audit)
+- [x] Auto-unenroll from previous year when new academic year starts
 
 ### 11.3 Grading Workflow
 
-- [ ] Implement flow: submit → auto-grade → teacher review → grade/feedback → student view → optional regrade
+- [x] Implement flow: submit → auto-grade → teacher review → grade/feedback → student view → optional regrade
 
 ---
 

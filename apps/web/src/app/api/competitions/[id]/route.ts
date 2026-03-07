@@ -32,8 +32,15 @@ export async function GET(
     where: {
       competitionId_studentId: { competitionId: id, studentId: session.user.id },
     },
-    include: { project: { select: { id: true, title: true } } },
   });
+
+  const project =
+    myEntry?.projectId != null
+      ? await prisma.project.findUnique({
+          where: { id: myEntry.projectId },
+          select: { id: true, title: true },
+        })
+      : null;
 
   return NextResponse.json({
     ...competition,
@@ -49,7 +56,7 @@ export async function GET(
           score: myEntry.score,
           rank: myEntry.rank,
           feedback: myEntry.feedback,
-          project: myEntry.project,
+          project,
         }
       : null,
   });

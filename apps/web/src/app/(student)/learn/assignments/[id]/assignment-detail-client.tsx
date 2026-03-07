@@ -18,8 +18,10 @@ type Assignment = {
     id: string;
     status: string;
     submittedAt: string | null;
+    autoScore: number | null;
     teacherScore: number | null;
     feedback: string | null;
+    regradeRequestedAt: string | null;
   } | null;
 };
 
@@ -27,6 +29,7 @@ export function AssignmentDetailClient({ assignmentId }: { assignmentId: string 
   const [assignment, setAssignment] = useState<Assignment | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitModalOpen, setSubmitModalOpen] = useState(false);
+  const [requestingRegrade, setRequestingRegrade] = useState(false);
 
   useEffect(() => {
     fetch(`/api/assignments/${assignmentId}`)
@@ -44,6 +47,21 @@ export function AssignmentDetailClient({ assignmentId }: { assignmentId: string 
     fetch(`/api/assignments/${assignmentId}`)
       .then((res) => (res.ok ? res.json() : null))
       .then(setAssignment);
+  };
+
+  const handleRequestRegrade = async () => {
+    if (!sub?.id) return;
+    setRequestingRegrade(true);
+    try {
+      const res = await fetch(`/api/submissions/${sub.id}/request-regrade`, { method: "POST" });
+      if (res.ok) {
+        fetch(`/api/assignments/${assignmentId}`)
+          .then((res) => (res.ok ? res.json() : null))
+          .then(setAssignment);
+      }
+    } finally {
+      setRequestingRegrade(false);
+    }
   };
 
   if (loading) {
@@ -107,13 +125,37 @@ export function AssignmentDetailClient({ assignmentId }: { assignmentId: string 
             Status: <span className="font-medium text-foreground">{sub.status}</span>
             {sub.submittedAt && ` · Submitted ${new Date(sub.submittedAt).toLocaleString()}`}
           </p>
-          {sub.teacherScore != null && (
+          {(sub.autoScore != null || sub.teacherScore != null) && (
             <p className="mt-1 text-sm">
-              Score: <span className="font-medium text-foreground">{sub.teacherScore}/{assignment.maxPoints}</span>
+              Score:{" "}
+              <span className="font-medium text-foreground">
+                {sub.teacherScore != null ? sub.teacherScore : sub.autoScore ?? "—"} / {assignment.maxPoints}
+              </span>
+              {sub.autoScore != null && sub.teacherScore == null && (
+                <span className="ml-1 text-xs text-muted-foreground">(auto)</span>
+              )}
             </p>
           )}
           {sub.feedback && (
             <p className="mt-2 text-sm text-muted-foreground">{sub.feedback}</p>
+          )}
+          {(sub.status === "GRADED" || sub.status === "RETURNED") && (
+            <div className="mt-3">
+              {sub.regradeRequestedAt ? (
+                <p className="text-sm text-amber-600 dark:text-amber-400">
+                  Regrade requested. Your teacher will review.
+                </p>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleRequestRegrade}
+                  disabled={requestingRegrade}
+                >
+                  {requestingRegrade ? "Requesting…" : "Request regrade"}
+                </Button>
+              )}
+            </div>
           )}
         </div>
       )}

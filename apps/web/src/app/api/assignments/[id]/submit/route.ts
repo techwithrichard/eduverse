@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/options";
 import { prisma } from "@eduverse/database";
+import { runAutoGrade } from "@/lib/auto-grade";
 
 /**
  * POST /api/assignments/[id]/submit — submit assignment (student)
@@ -20,7 +21,13 @@ export async function POST(
 
   const assignment = await prisma.assignment.findUnique({
     where: { id: assignmentId },
-    include: { schedule: { select: { sectionId: true } } },
+    select: {
+      schedule: { select: { sectionId: true } },
+      autoTestCases: true,
+      maxPoints: true,
+      dueDate: true,
+      allowLateSubmit: true,
+    },
   });
   if (!assignment) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -57,6 +64,12 @@ export async function POST(
 
   const status = isLate ? "LATE" : "SUBMITTED";
 
+  const autoScore = runAutoGrade({
+    autoTestCases: assignment.autoTestCases,
+    maxPoints: assignment.maxPoints,
+    content: content ?? undefined,
+  });
+
   const submission = await prisma.submission.upsert({
     where: {
       assignmentId_studentId: { assignmentId, studentId },
@@ -68,7 +81,7 @@ export async function POST(
       content: content ?? undefined,
       status,
       submittedAt: now,
-      autoScore: null, // TODO: run autoTestCases if present
+      autoScore: autoScore ?? undefined,
     },
     update: {
       projectId: projectId ?? undefined,
@@ -79,6 +92,7 @@ export async function POST(
       feedback: null,
       gradedBy: null,
       gradedAt: null,
+      autoScore: autoScore ?? undefined,
     },
   });
 
@@ -86,5 +100,6 @@ export async function POST(
     id: submission.id,
     status: submission.status,
     submittedAt: submission.submittedAt?.toISOString() ?? null,
+    autoScore: submission.autoScore ?? null,
   });
 }

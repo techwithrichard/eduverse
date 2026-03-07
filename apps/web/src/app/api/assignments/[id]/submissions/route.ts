@@ -38,12 +38,24 @@ export async function GET(
           profile: true,
         },
       },
-      project: {
-        select: { id: true, title: true, type: true },
-      },
     },
-    orderBy: [{ status: "asc" }, { submittedAt: "desc" }],
+    orderBy: { submittedAt: "desc" },
   });
+
+  const needsGradingFirst = (a: { status: string }, b: { status: string }) => {
+    const needs = (s: string) => s === "SUBMITTED" || s === "LATE" ? 0 : 1;
+    return needs(a.status) - needs(b.status);
+  };
+  submissions.sort(needsGradingFirst);
+
+  const projectIds = submissions.map((s) => s.projectId).filter((id): id is string => id != null);
+  const projects = projectIds.length > 0
+    ? await prisma.project.findMany({
+        where: { id: { in: projectIds } },
+        select: { id: true, title: true, type: true },
+      })
+    : [];
+  const projectById = new Map(projects.map((p) => [p.id, p]));
 
   return NextResponse.json(
     submissions.map((s) => ({
@@ -60,7 +72,8 @@ export async function GET(
       gradedBy: s.gradedBy,
       gradedAt: s.gradedAt?.toISOString() ?? null,
       student: s.student,
-      project: s.project,
+      project: s.projectId != null ? projectById.get(s.projectId) ?? null : null,
+      regradeRequestedAt: (s.content as { regradeRequestedAt?: string } | null)?.regradeRequestedAt ?? null,
     }))
   );
 }

@@ -82,23 +82,22 @@ export function CompetitionArenaClient({
     if (phase === "results" || phase === "judging") fetchLeaderboard();
   }, [phase, fetchLeaderboard]);
 
-  const now = new Date();
   const start = new Date(competition.startDate);
   const end = new Date(competition.endDate);
-  const countdownMs = start > now ? start.getTime() - now.getTime() : end > now ? end.getTime() - now.getTime() : 0;
-  const [countdown, setCountdown] = useState(countdownMs);
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const [countdownLabel, setCountdownLabel] = useState<"Starts in" | "Ends in" | null>(null);
 
   useEffect(() => {
-    if (countdownMs <= 0) return;
-    const t = setInterval(() => {
+    const update = () => {
       const now = new Date();
-      const start = new Date(competition.startDate);
-      const end = new Date(competition.endDate);
       const ms = start > now ? start.getTime() - now.getTime() : end > now ? end.getTime() - now.getTime() : 0;
-      setCountdown(ms);
-    }, 1000);
+      setCountdown(ms > 0 ? ms : 0);
+      setCountdownLabel(start > now ? "Starts in" : end > now ? "Ends in" : null);
+    };
+    update();
+    const t = setInterval(update, 1000);
     return () => clearInterval(t);
-  }, [competition.startDate, competition.endDate, countdownMs]);
+  }, [competition.startDate, competition.endDate]);
 
   const registerAndSubmit = async () => {
     if (!projectId) return;
@@ -145,10 +144,9 @@ export function CompetitionArenaClient({
         <p className="mt-1 text-muted-foreground">
           {competition.type.replace("_", " ")} · {competition.scope} · {competition.entryCount} participants
         </p>
-        {countdown > 0 && (
-          <p className="mt-3 text-lg font-medium text-primary">
-            {start > now ? "Starts in: " : "Ends in: "}
-            {formatCountdown(countdown)}
+        {countdown != null && countdown > 0 && countdownLabel && (
+          <p className="mt-3 text-lg font-medium text-primary" suppressHydrationWarning>
+            {countdownLabel}: {formatCountdown(countdown)}
           </p>
         )}
       </motion.div>

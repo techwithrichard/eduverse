@@ -20,8 +20,15 @@ export default async function CompetitionPage({ params }: Props) {
     where: {
       competitionId_studentId: { competitionId: id, studentId: session.user.id },
     },
-    include: { project: { select: { id: true, title: true } } },
   });
+
+  const project =
+    myEntry?.projectId != null
+      ? await prisma.project.findUnique({
+          where: { id: myEntry.projectId },
+          select: { id: true, title: true },
+        })
+      : null;
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900">
@@ -46,7 +53,7 @@ export default async function CompetitionPage({ params }: Props) {
           score: myEntry.score,
           rank: myEntry.rank,
           feedback: myEntry.feedback,
-          project: myEntry.project,
+          project: project ?? null,
         } : null}
         userId={session.user.id}
       />
