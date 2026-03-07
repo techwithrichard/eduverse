@@ -86,7 +86,7 @@ Generated from `requirements.md`. Track all development work here. Use `[ ]` / `
 
 ### 4.3 tRPC (if used)
 
-- [ ] Define tRPC routers for type-safe APIs where specified
+- [x] Define tRPC routers for type-safe APIs where specified
 
 ---
 
