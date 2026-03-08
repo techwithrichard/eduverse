@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/options";
 import { prisma } from "@eduverse/database";
 import type { Prisma } from "@eduverse/database";
-import { checkCanEnroll } from "@/lib/enrollment-rules";
+import { batchCheckCanEnroll } from "@/lib/enrollment-rules";
 
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 100;
@@ -51,7 +51,13 @@ export async function GET(req: Request) {
   const [nodes, totalCount] = await Promise.all([
     prisma.user.findMany({
       where,
-      include: {
+      select: {
+        id: true,
+        email: true,
+        profile: true,
+        status: true,
+        lastLoginAt: true,
+        createdAt: true,
         userRoles: { include: { role: true } },
         _count: { select: { enrollments: true } },
       },
@@ -115,7 +121,9 @@ export async function POST(req: Request) {
   if (existing) return NextResponse.json({ error: "User with this email already exists" }, { status: 409 });
 
   const bcrypt = await import("bcryptjs");
-  const hashedPassword = await bcrypt.hash("ChangeMe1!", 10);
+  const { randomBytes } = await import("crypto");
+  const tempPassword = randomBytes(16).toString("base64url").slice(0, 16) + "Aa1!";
+  const hashedPassword = await bcrypt.hash(tempPassword, 10);
   const profile = {
     firstName: body.profile.firstName,
     lastName: body.profile.lastName,
@@ -137,16 +145,21 @@ export async function POST(req: Request) {
 
   const enrollmentSkipped: { sectionId: string; reason: string; code: string }[] = [];
   if (body.sectionIds?.length && user.userRoles.some((ur) => ur.role.name === "Student")) {
+    const batchResults = await batchCheckCanEnroll(user.id, body.sectionIds);
+    const toEnroll: string[] = [];
     for (const sectionId of body.sectionIds) {
-      const can = await checkCanEnroll(user.id, sectionId);
-      if (!can.allowed) {
+      const can = batchResults.get(sectionId);
+      if (can?.allowed) {
+        toEnroll.push(sectionId);
+      } else if (can && !can.allowed && "error" in can) {
         enrollmentSkipped.push({ sectionId, reason: can.error, code: can.code });
-        continue;
       }
-      await prisma.enrollment.create({
-        data: { studentId: user.id, sectionId },
-      }).catch(() => {});
     }
+    await Promise.all(
+      toEnroll.map((sectionId) =>
+        prisma.enrollment.create({ data: { studentId: user.id, sectionId } }).catch(() => {})
+      )
+    );
   }
 
   return NextResponse.json({
@@ -155,6 +168,7 @@ export async function POST(req: Request) {
     profile: user.profile,
     status: user.status,
     userRoles: user.userRoles,
+    tempPassword,
     message: body.sendWelcomeEmail !== false ? "User created. Send welcome email via your provider." : "User created.",
     ...(enrollmentSkipped.length > 0 && { enrollmentSkipped }),
   });

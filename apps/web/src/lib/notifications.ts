@@ -46,16 +46,13 @@ export async function notifyUser(
   });
 }
 
-/** Notify multiple users (e.g. students in class). */
+/** Notify multiple users (e.g. students in class). Runs notifications in parallel. */
 export async function notifyUsers(
   userIds: string[],
   eventType: NotificationEventType,
   title: string,
   opts?: { body?: string; linkUrl?: string }
 ): Promise<string[]> {
-  const ids: string[] = [];
-  for (const userId of userIds) {
-    ids.push(await notifyUser(userId, eventType, title, opts));
-  }
-  return ids;
+  if (userIds.length === 0) return [];
+  return Promise.all(userIds.map((userId) => notifyUser(userId, eventType, title, opts)));
 }

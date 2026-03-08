@@ -26,12 +26,15 @@ export async function GET() {
       description: true,
       type: true,
       visibility: true,
+      dueDate: true,
+      status: true,
       updatedAt: true,
     },
   });
   return NextResponse.json(
     projects.map((p) => ({
       ...p,
+      dueDate: p.dueDate?.toISOString() ?? null,
       updatedAt: p.updatedAt.toISOString(),
     }))
   );
@@ -44,17 +47,25 @@ export async function POST(req: Request) {
   }
   const body = await req.json().catch(() => ({}));
   const title = typeof body.title === "string" ? body.title.trim() || "Untitled Project" : "Untitled Project";
+  const description = typeof body.description === "string" ? body.description.trim() || null : null;
   const type = typeof body.type === "string" ? body.type : "JAVASCRIPT";
-  const validTypes = ["SCRATCH", "BLOCKLY", "PYTHON", "JAVASCRIPT", "JAVA", "CPP", "ROBOTICS"];
+  const validTypes = ["SCRATCH", "BLOCKLY", "PYTHON", "JAVASCRIPT", "JAVA", "CPP", "ROBOTICS", "DOCUMENT", "PRESENTATION", "DESIGN", "SPREADSHEET"];
   const projectType = validTypes.includes(type) ? type : "JAVASCRIPT";
-  const content: { files?: Record<string, string>; blocklyXml?: string } = {
-    files: { "main.js": "// Welcome to Eduverse Code!\nconsole.log('Hello, coder!');\n" },
-  };
+  const dueDate = body.dueDate != null ? new Date(body.dueDate) : null;
+  if (dueDate !== null && isNaN(dueDate.getTime())) throw new Error("Invalid due date");
+
+  const codingTypes = ["SCRATCH", "BLOCKLY", "PYTHON", "JAVASCRIPT", "JAVA", "CPP", "ROBOTICS"];
+  const content: { files?: Record<string, string>; blocklyXml?: string } = codingTypes.includes(projectType)
+    ? { files: { "main.js": "// Welcome to Eduverse Code!\nconsole.log('Hello, coder!');\n" } }
+    : {};
+
   const project = await prisma.project.create({
     data: {
       studentId: session.user.id,
       title,
+      description: description ?? undefined,
       type: projectType,
+      dueDate: dueDate ?? undefined,
       content,
     },
   });
@@ -62,6 +73,7 @@ export async function POST(req: Request) {
     id: project.id,
     title: project.title,
     type: project.type,
+    dueDate: project.dueDate?.toISOString() ?? null,
     content: project.content,
     visibility: project.visibility,
     createdAt: project.createdAt.toISOString(),

@@ -281,16 +281,20 @@ function SectionCard({
 
   const handleBulkMove = async () => {
     if (!targetSectionId || selectedStudentIds.size === 0) return;
+    const studentIdList = [...selectedStudentIds];
+    const results = await Promise.all(
+      studentIdList.map((studentId) => handleMoveStudent(studentId, targetSectionId))
+    );
     const conflicts: string[] = [];
     let ok = 0;
-    for (const studentId of selectedStudentIds) {
-      const result = await handleMoveStudent(studentId, targetSectionId);
+    results.forEach((result, i) => {
       if (result.ok) ok++;
       else if (result.code === "OVER_CAPACITY" || result.code === "ALREADY_ENROLLED") {
+        const studentId = studentIdList[i];
         const email = students.find((e) => e.studentId === studentId)?.student?.email ?? studentId;
         conflicts.push(`${email}: ${result.error}`);
       }
-    }
+    });
     setMoveResult({ ok, conflicts });
     setSelectedStudentIds(new Set());
     if (ok > 0) loadStudents();

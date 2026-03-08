@@ -140,16 +140,16 @@ export function UsersPageClient({
 
   const handleBulkDeactivate = async () => {
     if (!confirm(`Deactivate ${selectedIds.size} user(s)? They will be archived.`)) return;
-    for (const id of selectedIds) {
-      await fetch(`/api/admin/users/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ deactivate: true }),
-      });
+    const res = await fetch("/api/admin/users/bulk", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "deactivate", userIds: [...selectedIds] }),
+    });
+    if (res.ok) {
+      setSelectedIds(new Set());
+      setBulkAction(null);
+      fetchUsers();
     }
-    setSelectedIds(new Set());
-    setBulkAction(null);
-    fetchUsers();
   };
 
   return (

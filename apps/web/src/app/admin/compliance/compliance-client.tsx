@@ -88,6 +88,10 @@ export function ComplianceClient() {
         <p className="mt-1 text-sm text-muted-foreground">
           Export users or audit log as CSV/JSON for backup and compliance.
         </p>
+        <p className="mt-2 text-xs text-muted-foreground">
+          For more report types (overview, academic, assignments) and view/export options (Summary, Table, CSV, JSON, Print/PDF), use{" "}
+          <a href="/admin/reports" className="text-primary hover:underline">Reports</a>.
+        </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={() => exportCsv("users")}>
             Export users (CSV)

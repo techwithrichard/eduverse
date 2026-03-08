@@ -1,18 +1,13 @@
 /**
- * tRPC institution router: type-safe institution stats and lookup.
+ * tRPC institution router: type-safe institution stats and lookup. Requires auth; scoped to caller's institution.
  */
 import { z } from "zod";
-import { router, publicProcedure } from "../trpc.js";
+import { router, protectedProcedure } from "../trpc.js";
 
 export const institutionRouter = router({
-  stats: publicProcedure
-    .input(z.object({ institutionId: z.string().optional() }).optional())
-    .query(async ({ ctx, input }) => {
-      const instId =
-        input?.institutionId ??
-        (await ctx.prisma.institution.findFirst().then((i) => i?.id));
-      if (!instId)
-        return { studentCount: 0, teacherCount: 0, classCount: 0, pendingCount: 0 };
+  stats: protectedProcedure
+    .query(async ({ ctx }) => {
+      const instId = ctx.institutionId;
       const [studentCount, teacherCount, classCount, pendingCount] = await Promise.all([
         ctx.prisma.user.count({
           where: {
@@ -36,15 +31,17 @@ export const institutionRouter = router({
       return { studentCount, teacherCount, classCount, pendingCount };
     }),
 
-  bySlug: publicProcedure
+  bySlug: protectedProcedure
     .input(z.string())
-    .query(({ ctx, input }) =>
-      ctx.prisma.institution.findUnique({ where: { slug: input } })
-    ),
+    .query(async ({ ctx, input }) => {
+      const inst = await ctx.prisma.institution.findUnique({ where: { slug: input } });
+      return inst?.id === ctx.institutionId ? inst : null;
+    }),
 
-  byId: publicProcedure
+  byId: protectedProcedure
     .input(z.string())
-    .query(({ ctx, input }) =>
-      ctx.prisma.institution.findUnique({ where: { id: input } })
-    ),
+    .query(async ({ ctx, input }) => {
+      const inst = await ctx.prisma.institution.findUnique({ where: { id: input } });
+      return inst?.id === ctx.institutionId ? inst : null;
+    }),
 });

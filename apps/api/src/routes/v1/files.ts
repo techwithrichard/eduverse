@@ -1,14 +1,26 @@
 /**
  * REST stubs: file upload and download (requirements 4.2).
+ * SECURITY: Add authentication middleware before production use.
  */
 import { Router, type Request, type Response } from "express";
 import multer from "multer";
 
 const router: Router = Router();
-const upload = multer({ storage: multer.memoryStorage() });
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_FILE_SIZE },
+});
 
 // Stub store (in-memory); replace with real storage in production
 const fileMeta = new Map<string, { name: string; mime: string; size: number }>();
+
+/** Sanitize filename for Content-Disposition to prevent header injection. */
+function safeFilename(name: string): string {
+  return name
+    .replace(/[\r\n"]/g, "_")
+    .slice(0, 255) || "download";
+}
 
 router.post("/upload", upload.single("file"), (req: Request, res: Response) => {
   const file = req.file;
@@ -17,8 +29,9 @@ router.post("/upload", upload.single("file"), (req: Request, res: Response) => {
     return;
   }
   const id = `file-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
-  fileMeta.set(id, { name: file.originalname, mime: file.mimetype, size: file.size });
-  res.status(201).json({ id, name: file.originalname, size: file.size });
+  const safeName = safeFilename(file.originalname || "file");
+  fileMeta.set(id, { name: safeName, mime: file.mimetype, size: file.size });
+  res.status(201).json({ id, name: safeName, size: file.size });
 });
 
 router.get("/:id/download", (req: Request, res: Response) => {

@@ -151,8 +151,13 @@ export function PermissionMatrix({
   const hasChanges = !mapsEqual(state, initialMap);
   const warnings = getConflictWarnings(state);
 
+  const MAX_JSON_LENGTH = 50_000;
   const applyJson = () => {
     try {
+      if (jsonText.length > MAX_JSON_LENGTH) {
+        alert("JSON is too long. Use the grid editor for large permission sets.");
+        return;
+      }
       const parsed = JSON.parse(jsonText) as unknown;
       const perms = parsePermissions(parsed);
       const next = permissionsToMap(perms);

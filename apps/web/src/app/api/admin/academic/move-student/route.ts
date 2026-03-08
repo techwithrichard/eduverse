@@ -52,19 +52,19 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Student not enrolled in source section" }, { status: 400 });
   }
 
-  const canEnroll = await checkCanEnroll(studentId, toSectionId, {
-    excludeEnrollmentId: existing.id,
-  });
+  const [canEnroll, alreadyInTarget] = await Promise.all([
+    checkCanEnroll(studentId, toSectionId, { excludeEnrollmentId: existing.id }),
+    prisma.enrollment.findFirst({
+      where: { studentId, sectionId: toSectionId, status: "ACTIVE" },
+      select: { id: true },
+    }),
+  ]);
   if (!canEnroll.allowed) {
     return NextResponse.json(
       { error: canEnroll.error, code: canEnroll.code },
       { status: 400 }
     );
   }
-
-  const alreadyInTarget = await prisma.enrollment.findFirst({
-    where: { studentId, sectionId: toSectionId, status: "ACTIVE" },
-  });
   if (alreadyInTarget) {
     return NextResponse.json(
       { error: "Student already enrolled in target section", code: "ALREADY_ENROLLED" },
@@ -76,19 +76,20 @@ export async function POST(req: Request) {
     data: { studentId, sectionId: toSectionId, status: "ACTIVE" },
   });
 
-  await prisma.enrollment.update({
-    where: { id: existing.id },
-    data: { status: "TRANSFERRED_WITHDRAWN", withdrawnAt: new Date() },
-  });
-
-  await logEnrollmentTransfer({
-    userId: session.user.id,
-    studentId,
-    fromSectionId,
-    toSectionId,
-    previousEnrollmentId: existing.id,
-    newEnrollmentId: newEnrollment.id,
-  });
+  await Promise.all([
+    prisma.enrollment.update({
+      where: { id: existing.id },
+      data: { status: "TRANSFERRED_WITHDRAWN", withdrawnAt: new Date() },
+    }),
+    logEnrollmentTransfer({
+      userId: session.user.id,
+      studentId,
+      fromSectionId,
+      toSectionId,
+      previousEnrollmentId: existing.id,
+      newEnrollmentId: newEnrollment.id,
+    }),
+  ]);
 
   return NextResponse.json({ ok: true });
 }

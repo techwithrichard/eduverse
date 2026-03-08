@@ -25,8 +25,9 @@ const typeDefs = readFileSync(
   "utf-8"
 );
 
+const corsOrigin = process.env.FRONTEND_ORIGIN || process.env.NEXTAUTH_URL || "*";
 const app = express();
-app.use(cors());
+app.use(cors({ origin: corsOrigin, credentials: true }));
 app.use(express.json());
 app.use("/api/v1", v1Router);
 app.use(
@@ -40,7 +41,7 @@ app.use(
 const apollo = new ApolloServer({
   typeDefs,
   resolvers,
-  context: () => createContext(prisma),
+  context: async ({ req }) => createContext(prisma, req),
 });
 
 async function start() {
@@ -75,7 +76,7 @@ async function start() {
   });
   const io = new SocketServer(httpServer, {
     path: "/ws",
-    cors: { origin: "*" },
+    cors: { origin: corsOrigin, credentials: true },
   });
   attachSocketNamespaces(io);
 

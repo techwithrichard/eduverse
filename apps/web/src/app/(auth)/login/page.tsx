@@ -55,7 +55,9 @@ function LoginForm() {
         setError(typeof res.error === "string" ? res.error : "Invalid email, password, or institution.");
         return;
       }
-      const callback = searchParams.get("callbackUrl") || "/";
+      const raw = searchParams.get("callbackUrl") || "/";
+      // Prevent open redirect: allow only same-origin relative paths
+      const callback = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/";
       window.location.href = callback;
     } catch (err) {
       setError("Something went wrong. Please try again.");

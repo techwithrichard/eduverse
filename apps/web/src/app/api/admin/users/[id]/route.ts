@@ -37,10 +37,18 @@ export async function PATCH(
     return NextResponse.json({ ok: true, message: "User deactivated." });
   }
 
+  const ALLOWED_PROFILE_KEYS = ["firstName", "lastName", "phone", "username", "avatar", "dateOfBirth"] as const;
   const data: { profile?: object; status?: "ACTIVE" | "PENDING" | "SUSPENDED" } = {};
-  if (body.profile) {
+  if (body.profile && typeof body.profile === "object" && !Array.isArray(body.profile)) {
     const current = (user.profile as Record<string, unknown>) ?? {};
-    data.profile = { ...current, ...body.profile };
+    const sanitized: Record<string, unknown> = { ...current };
+    for (const key of Object.keys(body.profile)) {
+      if (ALLOWED_PROFILE_KEYS.includes(key as (typeof ALLOWED_PROFILE_KEYS)[number])) {
+        const v = (body.profile as Record<string, unknown>)[key];
+        if (typeof v === "string" || typeof v === "undefined" || v === null) sanitized[key] = v ?? null;
+      }
+    }
+    data.profile = sanitized;
   }
   if (body.status === "ACTIVE" || body.status === "PENDING" || body.status === "SUSPENDED") {
     data.status = body.status;

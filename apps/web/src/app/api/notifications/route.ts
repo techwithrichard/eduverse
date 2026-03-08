@@ -24,15 +24,25 @@ export async function GET(req: Request) {
   };
   if (unreadOnly) where.readAt = null;
 
-  const notifications = await prisma.notification.findMany({
-    where,
-    orderBy: { createdAt: "desc" },
-    take: limit,
-  });
-
-  const unreadCount = await prisma.notification.count({
-    where: { userId: session.user.id, channel: "IN_APP", readAt: null },
-  });
+  const [notifications, unreadCount] = await Promise.all([
+    prisma.notification.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      take: limit,
+      select: {
+        id: true,
+        eventType: true,
+        title: true,
+        body: true,
+        linkUrl: true,
+        readAt: true,
+        createdAt: true,
+      },
+    }),
+    prisma.notification.count({
+      where: { userId: session.user.id, channel: "IN_APP", readAt: null },
+    }),
+  ]);
 
   return NextResponse.json({
     notifications: notifications.map((n) => ({

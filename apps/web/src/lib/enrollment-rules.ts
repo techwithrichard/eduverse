@@ -89,6 +89,78 @@ export async function checkCanEnroll(
 }
 
 /**
+ * Batch check enrollment rules for one student and multiple sections.
+ * Reduces DB round-trips from O(3*N) to O(4) (sections, counts, student enrollments by grade).
+ */
+export async function batchCheckCanEnroll(
+  studentId: string,
+  sectionIds: string[]
+): Promise<Map<string, EnrollCheckResult>> {
+  const results = new Map<string, EnrollCheckResult>();
+  if (sectionIds.length === 0) return results;
+
+  const [sections, enrollmentCounts, studentEnrollmentsInGrades] = await Promise.all([
+    prisma.section.findMany({
+      where: { id: { in: sectionIds } },
+      select: { id: true, gradeLevelId: true, maxCapacity: true },
+    }),
+    prisma.enrollment.groupBy({
+      by: ["sectionId"],
+      _count: true,
+      where: { sectionId: { in: sectionIds }, status: "ACTIVE" },
+    }),
+    (async () => {
+      const sectionsForGrades = await prisma.section.findMany({
+        where: { id: { in: sectionIds } },
+        select: { gradeLevelId: true },
+      });
+      const gradeLevelIds = [...new Set(sectionsForGrades.map((s) => s.gradeLevelId))];
+      return prisma.enrollment.findMany({
+        where: {
+          studentId,
+          status: "ACTIVE",
+          section: { gradeLevelId: { in: gradeLevelIds } },
+        },
+        select: { section: { select: { gradeLevelId: true } } },
+      });
+    })(),
+  ]);
+
+  const sectionMap = new Map(sections.map((s) => [s.id, s]));
+  const countBySection = new Map(enrollmentCounts.map((c) => [c.sectionId, c._count]));
+  const studentGradeIds = new Set(
+    studentEnrollmentsInGrades.map((e) => e.section?.gradeLevelId).filter(Boolean) as string[]
+  );
+
+  for (const sectionId of sectionIds) {
+    const section = sectionMap.get(sectionId);
+    if (!section) {
+      results.set(sectionId, { allowed: false, error: "Section not found", code: "SECTION_NOT_FOUND" });
+      continue;
+    }
+    if (studentGradeIds.has(section.gradeLevelId)) {
+      results.set(sectionId, {
+        allowed: false,
+        error: "Student cannot be enrolled in two sections of the same grade at once.",
+        code: "SAME_GRADE",
+      });
+      continue;
+    }
+    const count = countBySection.get(sectionId) ?? 0;
+    if (count >= section.maxCapacity) {
+      results.set(sectionId, {
+        allowed: false,
+        error: "Section is at maximum capacity.",
+        code: "OVER_CAPACITY",
+      });
+      continue;
+    }
+    results.set(sectionId, { allowed: true });
+  }
+  return results;
+}
+
+/**
  * Log enrollment transfer to audit log (transfer history preservation).
  */
 export async function logEnrollmentTransfer(params: {

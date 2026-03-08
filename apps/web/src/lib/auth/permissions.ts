@@ -44,8 +44,16 @@ export function getEffectivePermissions(rolePermissionsJson: unknown[]): Permiss
   }));
 }
 
+/** Build a map of resource -> permission for O(1) lookups when checking many resources. */
+export function buildPermissionMap(permissions: Permission[]): Map<string, Permission> {
+  const map = new Map<string, Permission>();
+  for (const p of permissions) map.set(p.resource, p);
+  return map;
+}
+
 /**
  * Check if user has permission to perform action on resource (requirements Section 6.1 / Prompt 2).
+ * For repeated checks, use buildPermissionMap(permissions) then checkPermissionWithMap(map, ...).
  */
 export function checkPermission(
   permissions: Permission[],
@@ -61,6 +69,22 @@ export function checkPermission(
   if (perm.scope === "assigned" && context?.userId && context?.assignedIds?.includes(context.userId)) return true;
   if (perm.scope === "none") return false;
 
+  return true;
+}
+
+/** O(1) permission check using a prebuilt map (use when checking many resources). */
+export function checkPermissionWithMap(
+  permMap: Map<string, Permission>,
+  resource: string,
+  action: string,
+  context?: PermissionContext
+): boolean {
+  const perm = permMap.get(resource);
+  if (!perm || !perm.actions.includes(action)) return false;
+  if (perm.scope === "all") return true;
+  if (perm.scope === "own" && context?.ownerId && context.userId === context.ownerId) return true;
+  if (perm.scope === "assigned" && context?.userId && context?.assignedIds?.includes(context.userId)) return true;
+  if (perm.scope === "none") return false;
   return true;
 }
 

@@ -31,6 +31,7 @@ export async function GET(req: Request) {
       select: { id: true },
     });
     const scheduleIds = schedules.map((s) => s.id);
+    const assignmentIds: string[] = [];
     const assignments = await prisma.assignment.findMany({
       where: { scheduleId: { in: scheduleIds } },
       include: {
@@ -43,36 +44,52 @@ export async function GET(req: Request) {
       },
       orderBy: { dueDate: "asc" },
     });
-    const withSubmission = await Promise.all(
-      assignments.map(async (a) => {
-        const sub = await prisma.submission.findUnique({
-          where: {
-            assignmentId_studentId: { assignmentId: a.id, studentId: session.user.id! },
-          },
-        });
-        return {
-          id: a.id,
-          scheduleId: a.scheduleId,
-          title: a.title,
-          description: a.description,
-          type: a.type,
-          dueDate: a.dueDate?.toISOString() ?? null,
-          maxPoints: a.maxPoints,
-          allowLateSubmit: a.allowLateSubmit,
-          schedule: a.schedule,
-          submission: sub
-            ? {
-                id: sub.id,
-                status: sub.status,
-                submittedAt: sub.submittedAt?.toISOString() ?? null,
-                autoScore: sub.autoScore,
-                teacherScore: sub.teacherScore,
-                feedback: sub.feedback,
-              }
-            : null,
-        };
-      })
-    );
+    assignmentIds.push(...assignments.map((a) => a.id));
+
+    const submissions =
+      assignmentIds.length > 0
+        ? await prisma.submission.findMany({
+            where: {
+              assignmentId: { in: assignmentIds },
+              studentId: session.user.id!,
+            },
+            select: {
+              id: true,
+              assignmentId: true,
+              status: true,
+              submittedAt: true,
+              autoScore: true,
+              teacherScore: true,
+              feedback: true,
+            },
+          })
+        : [];
+    const submissionByAssignmentId = new Map(submissions.map((s) => [s.assignmentId, s]));
+
+    const withSubmission = assignments.map((a) => {
+      const sub = submissionByAssignmentId.get(a.id);
+      return {
+        id: a.id,
+        scheduleId: a.scheduleId,
+        title: a.title,
+        description: a.description,
+        type: a.type,
+        dueDate: a.dueDate?.toISOString() ?? null,
+        maxPoints: a.maxPoints,
+        allowLateSubmit: a.allowLateSubmit,
+        schedule: a.schedule,
+        submission: sub
+          ? {
+              id: sub.id,
+              status: sub.status,
+              submittedAt: sub.submittedAt?.toISOString() ?? null,
+              autoScore: sub.autoScore,
+              teacherScore: sub.teacherScore,
+              feedback: sub.feedback,
+            }
+          : null,
+      };
+    });
     return NextResponse.json(withSubmission);
   }
 

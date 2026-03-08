@@ -104,3 +104,11 @@
 .scratch-blocks-workspace .blocklyPath {
   stroke-width: 1.5;
 }
+
+/* Reports: hide shell when printing so only report content is printed / saved as PDF */
+@media print {
+  .admin-shell-sidebar,
+  .admin-shell-header {
+    display: none !important;
+  }
+}

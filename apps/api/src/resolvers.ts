@@ -29,6 +29,11 @@ const Upload = new GraphQLScalarType({
 // --- Helpers ---
 type ResolverContext = GraphQLContext;
 
+function requireAuth(ctx: ResolverContext): asserts ctx is GraphQLContext & { userId: string; institutionId: string } {
+  if (!ctx.userId) throw new Error("Unauthorized");
+  if (!ctx.institutionId) throw new Error("Institution context required");
+}
+
 function profileFromJson(profile: unknown): { firstName: string; lastName: string; username?: string; avatar?: string; dateOfBirth?: string } {
   if (!profile || typeof profile !== "object") return { firstName: "", lastName: "" };
   const p = profile as Record<string, unknown>;
@@ -71,15 +76,20 @@ const queryResolvers = {
   health: () => "ok",
 
   async institution(_: unknown, args: { id?: string; slug?: string }, ctx: ResolverContext) {
+    requireAuth(ctx);
     const { prisma } = ctx;
-    if (args.id) return prisma.institution.findUnique({ where: { id: args.id } });
-    if (args.slug) return prisma.institution.findUnique({ where: { slug: args.slug } });
-    return prisma.institution.findFirst();
+    if (args.id && args.id !== ctx.institutionId) return null;
+    if (args.slug) {
+      const inst = await prisma.institution.findUnique({ where: { slug: args.slug } });
+      return inst?.id === ctx.institutionId ? inst : null;
+    }
+    return prisma.institution.findUnique({ where: { id: ctx.institutionId } });
   },
 
   async institutionStats(_: unknown, args: { institutionId?: string }, ctx: ResolverContext) {
+    requireAuth(ctx);
     const { prisma } = ctx;
-    const instId = args.institutionId ?? (await prisma.institution.findFirst().then((i) => i?.id));
+    const instId = args.institutionId === ctx.institutionId ? ctx.institutionId : ctx.institutionId;
     if (!instId) return { studentCount: 0, teacherCount: 0, classCount: 0, pendingCount: 0 };
     const [studentCount, teacherCount, classCount, pendingCount] = await Promise.all([
       prisma.user.count({ where: { institutionId: instId, userRoles: { some: { role: { name: "Student" } } } } }),
@@ -91,9 +101,11 @@ const queryResolvers = {
   },
 
   async recentActivity(_: unknown, args: { institutionId?: string; limit?: number }, ctx: ResolverContext) {
+    requireAuth(ctx);
     const { prisma } = ctx;
     const limit = Math.min(args.limit ?? 20, 100);
     const logs = await prisma.auditLog.findMany({
+      where: { user: { institutionId: ctx.institutionId } },
       orderBy: { createdAt: "desc" },
       take: limit,
     });
@@ -108,9 +120,10 @@ const queryResolvers = {
   },
 
   async pendingApprovals(_: unknown, args: { institutionId?: string }, ctx: ResolverContext) {
+    requireAuth(ctx);
     const { prisma } = ctx;
     const users = await prisma.user.findMany({
-      where: { status: "PENDING" },
+      where: { status: "PENDING", institutionId: ctx.institutionId },
       take: 50,
     });
     return users.map((u) => ({
@@ -126,8 +139,10 @@ const queryResolvers = {
     args: { institutionId: string; filter?: { role?: string; status?: string; search?: string }; pagination?: { first?: number; after?: string } },
     ctx: ResolverContext
   ) {
+    requireAuth(ctx);
+    if (args.institutionId !== ctx.institutionId) return { nodes: [], totalCount: 0, pageInfo: { hasNextPage: false, hasPreviousPage: false, startCursor: null, endCursor: null } };
     const { prisma } = ctx;
-    const instId = args.institutionId;
+    const instId = ctx.institutionId;
     const filter = args.filter ?? {};
     const first = args.pagination?.first ?? 20;
     const where: Prisma.UserWhereInput = { institutionId: instId };
@@ -159,7 +174,9 @@ const queryResolvers = {
   },
 
   async user(_: unknown, args: { id: string }, ctx: ResolverContext) {
-    return ctx.prisma.user.findUnique({ where: { id: args.id } });
+    requireAuth(ctx);
+    const u = await ctx.prisma.user.findUnique({ where: { id: args.id } });
+    return u?.institutionId === ctx.institutionId ? u : null;
   },
 
   async sections(
@@ -167,19 +184,21 @@ const queryResolvers = {
     args: { institutionId?: string; gradeId?: string; branchId?: string; teacherId?: string },
     ctx: ResolverContext
   ) {
-    const where: Prisma.SectionWhereInput = {};
+    requireAuth(ctx);
+    const where: Prisma.SectionWhereInput = { branch: { institutionId: ctx.institutionId } };
     if (args.gradeId) where.gradeLevelId = args.gradeId;
     if (args.branchId) where.branchId = args.branchId;
     if (args.teacherId) where.schedules = { some: { teacherId: args.teacherId } };
-    if (args.institutionId) where.branch = { institutionId: args.institutionId };
     return ctx.prisma.section.findMany({ where, include: { gradeLevel: true, branch: true } });
   },
 
   async section(_: unknown, args: { id: string }, ctx: ResolverContext) {
-    return ctx.prisma.section.findUnique({
+    requireAuth(ctx);
+    const s = await ctx.prisma.section.findUnique({
       where: { id: args.id },
       include: { gradeLevel: true, branch: true },
     });
+    return s?.branch?.institutionId === ctx.institutionId ? s : null;
   },
 
   async projects(
@@ -187,9 +206,11 @@ const queryResolvers = {
     args: { visibility?: string; studentId?: string; viewerId?: string },
     ctx: ResolverContext
   ) {
+    requireAuth(ctx);
     const where: Prisma.ProjectWhereInput = {};
     if (args.visibility) where.visibility = args.visibility as "PRIVATE" | "CLASS" | "GRADE" | "SCHOOL" | "DISTRICT" | "PUBLIC";
-    if (args.studentId) where.studentId = args.studentId;
+    if (args.studentId) where.studentId = args.studentId === ctx.userId ? args.studentId : undefined;
+    if (!args.studentId) where.studentId = ctx.userId;
     return ctx.prisma.project.findMany({ where });
   },
 
@@ -198,7 +219,9 @@ const queryResolvers = {
     args: { institutionId?: string; scope?: string; status?: string },
     ctx: ResolverContext
   ) {
-    const where: Prisma.CompetitionWhereInput = {};
+    requireAuth(ctx);
+    const where: Prisma.CompetitionWhereInput = { institutionId: ctx.institutionId };
+    if (args.institutionId && args.institutionId !== ctx.institutionId) return [];
     if (args.institutionId) where.institutionId = args.institutionId;
     if (args.scope) where.scope = args.scope as "CLASS" | "GRADE" | "SCHOOL" | "DISTRICT" | "GLOBAL";
     if (args.status) where.status = args.status as "DRAFT" | "OPEN" | "IN_PROGRESS" | "JUDGING" | "CLOSED";
@@ -210,7 +233,8 @@ const queryResolvers = {
     args: { institutionId: string; metric: string; scope: string; timeframe: string },
     ctx: ResolverContext
   ) {
-    // Stub: return empty or placeholder entries from competition entries / projects
+    requireAuth(ctx);
+    if (args.institutionId !== ctx.institutionId) return [];
     const entries = await ctx.prisma.competitionEntry.findMany({
       where: { competition: { institutionId: args.institutionId } },
       include: { student: true },
@@ -227,11 +251,14 @@ const queryResolvers = {
   },
 
   async roles(_: unknown, args: { institutionId: string }, ctx: ResolverContext) {
-    return ctx.prisma.role.findMany({ where: { institutionId: args.institutionId } });
+    requireAuth(ctx);
+    if (args.institutionId !== ctx.institutionId) return [];
+    return ctx.prisma.role.findMany({ where: { institutionId: ctx.institutionId } });
   },
 
   async auditLogs(_: unknown, args: { filter?: { userId?: string; action?: string; resource?: string; fromDate?: Date; toDate?: Date } }, ctx: ResolverContext) {
-    const where: Prisma.AuditLogWhereInput = {};
+    requireAuth(ctx);
+    const where: Prisma.AuditLogWhereInput = { user: { institutionId: ctx.institutionId } };
     if (args.filter?.userId) where.userId = args.filter.userId;
     if (args.filter?.action) where.action = args.filter.action;
     if (args.filter?.resource) where.resource = args.filter.resource;
@@ -247,9 +274,9 @@ const queryResolvers = {
 // --- Mutation resolvers ---
 const mutationResolvers = {
   async createUser(_: unknown, args: { input: { email: string; profile: { firstName: string; lastName: string; username?: string; dateOfBirth?: string }; roleIds: string[]; sendWelcomeEmail?: boolean } }, ctx: ResolverContext) {
+    requireAuth(ctx);
     const { input } = args;
-    const institutionId = ctx.institutionId ?? (await ctx.prisma.institution.findFirst().then((i) => i?.id));
-    if (!institutionId) throw new Error("No institution context");
+    const institutionId = ctx.institutionId;
     const profile = { firstName: input.profile.firstName, lastName: input.profile.lastName, username: input.profile.username, dateOfBirth: input.profile.dateOfBirth };
     const user = await ctx.prisma.user.create({
       data: {
@@ -265,6 +292,9 @@ const mutationResolvers = {
   },
 
   async updateUser(_: unknown, args: { id: string; input: { profile?: { firstName: string; lastName: string; username?: string; dateOfBirth?: string }; status?: string } }, ctx: ResolverContext) {
+    requireAuth(ctx);
+    const existing = await ctx.prisma.user.findUnique({ where: { id: args.id }, select: { institutionId: true } });
+    if (!existing || existing.institutionId !== ctx.institutionId) throw new Error("User not found");
     const data: Prisma.UserUpdateInput = {};
     if (args.input.profile) data.profile = args.input.profile;
     if (args.input.status) data.status = args.input.status as "ACTIVE" | "PENDING" | "SUSPENDED" | "ARCHIVED";
@@ -276,6 +306,9 @@ const mutationResolvers = {
   },
 
   async deleteUser(_: unknown, args: { id: string }, ctx: ResolverContext) {
+    requireAuth(ctx);
+    const existing = await ctx.prisma.user.findUnique({ where: { id: args.id }, select: { institutionId: true } });
+    if (!existing || existing.institutionId !== ctx.institutionId) throw new Error("User not found");
     await ctx.prisma.user.delete({ where: { id: args.id } });
     return true;
   },
@@ -290,8 +323,8 @@ const mutationResolvers = {
     args: { input: { name: string; startDate: Date; endDate: Date; isCurrent?: boolean } },
     ctx: ResolverContext
   ) {
-    const institutionId = ctx.institutionId ?? (await ctx.prisma.institution.findFirst().then((i) => i?.id));
-    if (!institutionId) throw new Error("No institution context");
+    requireAuth(ctx);
+    const institutionId = ctx.institutionId;
     return ctx.prisma.academicYear.create({
       data: {
         institutionId,
@@ -308,6 +341,9 @@ const mutationResolvers = {
     args: { input: { gradeLevelId: string; branchId: string; name: string; room?: string; maxCapacity?: number } },
     ctx: ResolverContext
   ) {
+    requireAuth(ctx);
+    const branch = await ctx.prisma.branch.findUnique({ where: { id: args.input.branchId }, select: { institutionId: true } });
+    if (!branch || branch.institutionId !== ctx.institutionId) throw new Error("Branch not found");
     return ctx.prisma.section.create({
       data: {
         gradeLevelId: args.input.gradeLevelId,
@@ -321,6 +357,13 @@ const mutationResolvers = {
   },
 
   async assignTeacher(_: unknown, args: { scheduleId: string; teacherId: string }, ctx: ResolverContext) {
+    requireAuth(ctx);
+    const schedule = await ctx.prisma.classSchedule.findUnique({
+      where: { id: args.scheduleId },
+      include: { section: { select: { branch: { select: { institutionId: true } } } } },
+    });
+    if (!schedule?.section?.branch || schedule.section.branch.institutionId !== ctx.institutionId)
+      throw new Error("Schedule not found");
     return ctx.prisma.classSchedule.update({
       where: { id: args.scheduleId },
       data: { teacherId: args.teacherId },
@@ -329,6 +372,13 @@ const mutationResolvers = {
   },
 
   async enrollStudent(_: unknown, args: { sectionId: string; studentId: string }, ctx: ResolverContext) {
+    requireAuth(ctx);
+    const section = await ctx.prisma.section.findUnique({
+      where: { id: args.sectionId },
+      include: { branch: { select: { institutionId: true } } },
+    });
+    if (!section?.branch || section.branch.institutionId !== ctx.institutionId)
+      throw new Error("Section not found");
     return ctx.prisma.enrollment.create({
       data: { sectionId: args.sectionId, studentId: args.studentId },
       include: { student: true, section: true },
@@ -340,8 +390,8 @@ const mutationResolvers = {
     args: { input: { name: string; isSystemRole?: boolean; permissions: unknown; hierarchyLevel: number } },
     ctx: ResolverContext
   ) {
-    const institutionId = ctx.institutionId ?? (await ctx.prisma.institution.findFirst().then((i) => i?.id));
-    if (!institutionId) throw new Error("No institution context");
+    requireAuth(ctx);
+    const institutionId = ctx.institutionId;
     return ctx.prisma.role.create({
       data: {
         institutionId,
@@ -354,6 +404,9 @@ const mutationResolvers = {
   },
 
   async updateRolePermissions(_: unknown, args: { roleId: string; permissions: Array<{ resource: string; actions: string[]; scope: string; conditions?: unknown }> }, ctx: ResolverContext) {
+    requireAuth(ctx);
+    const role = await ctx.prisma.role.findUnique({ where: { id: args.roleId }, select: { institutionId: true } });
+    if (!role || role.institutionId !== ctx.institutionId) throw new Error("Role not found");
     const permissions = args.permissions.map((p) => ({ resource: p.resource, actions: p.actions, scope: p.scope, conditions: p.conditions ?? undefined }));
     return ctx.prisma.role.update({
       where: { id: args.roleId },
@@ -366,8 +419,8 @@ const mutationResolvers = {
     args: { input: { title: string; description?: string; type: string; content: unknown } },
     ctx: ResolverContext
   ) {
-    const studentId = ctx.userId ?? (await ctx.prisma.user.findFirst().then((u) => u?.id));
-    if (!studentId) throw new Error("No user context");
+    requireAuth(ctx);
+    const studentId = ctx.userId;
     return ctx.prisma.project.create({
       data: {
         studentId,
@@ -380,6 +433,9 @@ const mutationResolvers = {
   },
 
   async updateProjectVisibility(_: unknown, args: { id: string; visibility: string }, ctx: ResolverContext) {
+    requireAuth(ctx);
+    const proj = await ctx.prisma.project.findUnique({ where: { id: args.id }, select: { studentId: true } });
+    if (!proj || proj.studentId !== ctx.userId) throw new Error("Project not found");
     return ctx.prisma.project.update({
       where: { id: args.id },
       data: { visibility: args.visibility as "PRIVATE" | "CLASS" | "GRADE" | "SCHOOL" | "DISTRICT" | "PUBLIC" },
@@ -387,9 +443,10 @@ const mutationResolvers = {
   },
 
   async forkProject(_: unknown, args: { id: string }, ctx: ResolverContext) {
-    const studentId = ctx.userId ?? (await ctx.prisma.user.findFirst().then((u) => u?.id));
-    if (!studentId) throw new Error("No user context");
-    const source = await ctx.prisma.project.findUniqueOrThrow({ where: { id: args.id } });
+    requireAuth(ctx);
+    const studentId = ctx.userId;
+    const source = await ctx.prisma.project.findUnique({ where: { id: args.id } });
+    if (!source) throw new Error("Project not found");
     return ctx.prisma.project.create({
       data: {
         studentId,

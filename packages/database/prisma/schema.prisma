@@ -53,10 +53,24 @@ model Branch {
   settings      Json     @default("{}")
 
   institution   Institution @relation(fields: [institutionId], references: [id])
+  streams       Stream[]
   sections      Section[]
 
   @@unique([institutionId, name])
   @@map("branches")
+}
+
+model Stream {
+  id        String   @id @default(cuid())
+  branchId  String
+  name      String
+  sequence  Int      @default(0)
+
+  branch    Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  sections  Section[]
+
+  @@unique([branchId, name])
+  @@map("streams")
 }
 
 // ==================== USER MANAGEMENT & RBAC ====================
@@ -86,6 +100,7 @@ model User {
   notifications     Notification[]
 
   @@unique([institutionId, email])
+  @@index([institutionId, status])
   @@map("users")
 }
 
@@ -161,6 +176,7 @@ model Section {
   id            String   @id @default(cuid())
   gradeLevelId  String
   branchId      String
+  streamId      String?  // optional: section belongs to a stream within the branch
   name          String
   room          String?
   maxCapacity   Int      @default(30)
@@ -169,6 +185,7 @@ model Section {
 
   gradeLevel    GradeLevel @relation(fields: [gradeLevelId], references: [id])
   branch        Branch     @relation(fields: [branchId], references: [id])
+  stream        Stream?    @relation(fields: [streamId], references: [id], onDelete: SetNull)
   schedules     ClassSchedule[]
   enrollments   Enrollment[]
 
@@ -224,6 +241,7 @@ model Enrollment {
   section     Section  @relation(fields: [sectionId], references: [id])
 
   @@unique([studentId, sectionId])
+  @@index([sectionId, status])
   @@map("enrollments")
 }
 
@@ -264,6 +282,7 @@ model Project {
   content       Json
   thumbnail     String?
   forkedFromId  String?
+  dueDate       DateTime?
   status        ProjectStatus @default(DRAFT)
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
@@ -285,6 +304,10 @@ enum ProjectType {
   JAVA
   CPP
   ROBOTICS
+  DOCUMENT
+  PRESENTATION
+  DESIGN
+  SPREADSHEET
 }
 enum Visibility {
   PRIVATE
@@ -329,18 +352,22 @@ enum AssignmentType {
 }
 
 model Submission {
-  id            String   @id @default(cuid())
-  assignmentId  String
-  studentId     String
-  projectId     String?
-  status        SubmissionStatus @default(PENDING)
-  submittedAt   DateTime?
-  content       Json?
-  autoScore     Int?
-  teacherScore  Int?
-  feedback      String?
-  gradedBy      String?
-  gradedAt      DateTime?
+  id              String   @id @default(cuid())
+  assignmentId    String
+  studentId       String
+  projectId      String?
+  status         SubmissionStatus @default(PENDING)
+  submittedAt    DateTime?
+  content        Json?
+  autoScore      Int?
+  teacherScore   Int?
+  feedback       String?
+  gradedBy       String?
+  gradedAt       DateTime?
+  attachmentUrl  String?
+  attachmentName String?
+  attachmentMime String?
+  learnerSummary String?
 
   assignment    Assignment @relation(fields: [assignmentId], references: [id])
   project       Project?   @relation(fields: [projectId], references: [id])

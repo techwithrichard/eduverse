@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@eduverse/ui";
+import Link from "next/link";
 
 type Card = { id: string; name: string; description: string; icon: string };
 
@@ -27,6 +28,23 @@ export function IntegrationsClient() {
   const [sisUrl, setSisUrl] = useState("");
   const [sisKey, setSisKey] = useState("");
   const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch("/api/admin/integrations")
+      .then((r) => r.ok ? r.json() : {})
+      .then((data: { lms?: { baseUrl?: string; apiKey?: string }; sis?: { baseUrl?: string; apiKey?: string } }) => {
+        if (data.lms) {
+          setLmsUrl(data.lms.baseUrl ?? "");
+          if (data.lms.apiKey && data.lms.apiKey !== "••••••••") setLmsKey(data.lms.apiKey);
+        }
+        if (data.sis) {
+          setSisUrl(data.sis.baseUrl ?? "");
+          if (data.sis.apiKey && data.sis.apiKey !== "••••••••") setSisKey(data.sis.apiKey);
+        }
+      })
+      .finally(() => setLoading(false));
+  }, []);
 
   async function handleSave(id: string) {
     setSaving(true);
@@ -47,7 +65,11 @@ export function IntegrationsClient() {
   }
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="space-y-4">
+      <p className="text-sm text-muted-foreground">
+        LMS and SIS config are saved here and in <Link href="/admin/settings" className="text-primary hover:underline">System settings → API keys & integrations</Link>. Sentry, LogRocket, Meilisearch, Judge0 and more are in Settings.
+      </p>
+      <div className="grid gap-4 sm:grid-cols-2">
       {INTEGRATIONS.map((int) => (
         <div
           key={int.id}
@@ -70,9 +92,9 @@ export function IntegrationsClient() {
               </Button>
               {expanded === int.id && (
                 <div className="mt-4 space-y-3 rounded-lg border border-border bg-muted/30 p-4">
-                  <p className="text-xs text-muted-foreground">
-                    Stub: values are not persisted yet. Use when a real connector is implemented.
-                  </p>
+                  {loading ? (
+                    <p className="text-xs text-muted-foreground">Loading…</p>
+                  ) : null}
                   <div>
                     <label className="mb-1 block text-xs font-medium text-foreground">
                       Base URL
@@ -110,6 +132,7 @@ export function IntegrationsClient() {
           </div>
         </div>
       ))}
+      </div>
     </div>
   );
 }

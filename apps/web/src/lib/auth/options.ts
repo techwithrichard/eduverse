@@ -8,6 +8,11 @@ import { prisma } from "@eduverse/database";
 import { getEffectivePermissions } from "./permissions";
 import type { Permission } from "@/types/auth";
 
+const NEXTAUTH_SECRET = process.env.NEXTAUTH_SECRET;
+if (process.env.NODE_ENV === "production" && (!NEXTAUTH_SECRET || NEXTAUTH_SECRET === "generate-with-openssl-rand-base64-32")) {
+  throw new Error("NEXTAUTH_SECRET must be set to a strong random value in production (e.g. openssl rand -base64 32)");
+}
+
 export const authOptions: NextAuthOptions = {
   providers: [
     CredentialsProvider({
@@ -148,5 +153,5 @@ export const authOptions: NextAuthOptions = {
   pages: {
     signIn: "/login",
   },
-  secret: process.env.NEXTAUTH_SECRET,
+  secret: NEXTAUTH_SECRET,
 };
