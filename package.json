@@ -14,7 +14,9 @@
     "db:generate": "turbo run db:generate --filter=@eduverse/database",
     "db:push": "turbo run db:push --filter=@eduverse/database",
     "db:migrate": "turbo run db:migrate --filter=@eduverse/database",
-    "db:seed": "turbo run db:seed --filter=@eduverse/database"
+    "db:seed": "turbo run db:seed --filter=@eduverse/database",
+    "db:add-missing-columns": "turbo run db:add-missing-columns --filter=@eduverse/database",
+    "start:web": "pnpm --filter @eduverse/web start"
   },
   "devDependencies": {
     "dotenv-cli": "^7.4.2",

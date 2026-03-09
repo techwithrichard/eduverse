@@ -50,7 +50,7 @@ export function RequireAdmin({ children, fallback }: { children: React.ReactNode
 
   useEffect(() => {
     if (status === "unauthenticated") router.replace("/login");
-    else if (status === "authenticated" && !canAccessAdmin) router.replace("/");
+    else if (status === "authenticated" && !canAccessAdmin) router.replace("/dashboard");
   }, [status, canAccessAdmin, router]);
 
   useEffect(() => {
@@ -90,7 +90,7 @@ export function RequireTeacherOrAdmin({ children, fallback }: { children: React.
 
   useEffect(() => {
     if (status === "unauthenticated") router.replace("/login");
-    else if (status === "authenticated" && !canAccessTeacher) router.replace("/");
+    else if (status === "authenticated" && !canAccessTeacher) router.replace("/dashboard");
   }, [status, canAccessTeacher, router]);
 
   if (status === "loading") {

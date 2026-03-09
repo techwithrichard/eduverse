@@ -26,6 +26,8 @@ export async function GET(
 
   const projects = await prisma.project.findMany({
     where: { studentId },
+    take: 200,
+    orderBy: { updatedAt: "desc" },
     select: {
       id: true,
       title: true,
@@ -34,9 +36,15 @@ export async function GET(
       visibility: true,
       thumbnail: true,
       status: true,
+      dueDate: true,
       updatedAt: true,
+      submittedAt: true,
+      submissionAttachmentUrl: true,
+      submissionAttachmentName: true,
+      submissionScore: true,
+      submissionFeedback: true,
+      submissionSummary: true,
     },
-    orderBy: { updatedAt: "desc" },
   });
 
   return NextResponse.json({
@@ -48,7 +56,14 @@ export async function GET(
       visibility: p.visibility,
       thumbnail: p.thumbnail,
       status: p.status,
+      dueDate: p.dueDate?.toISOString() ?? null,
       updatedAt: p.updatedAt.toISOString(),
+      submittedAt: p.submittedAt?.toISOString() ?? null,
+      submissionAttachmentUrl: p.submissionAttachmentUrl ?? null,
+      submissionAttachmentName: p.submissionAttachmentName ?? null,
+      submissionScore: p.submissionScore ?? null,
+      submissionFeedback: p.submissionFeedback ?? null,
+      submissionSummary: p.submissionSummary ?? null,
     })),
   });
 }

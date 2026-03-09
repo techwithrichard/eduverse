@@ -18,6 +18,7 @@ type StudentSummary = {
 type AssignmentRow = {
   id: string;
   title: string;
+  description: string | null;
   type: string;
   maxPoints: number;
   dueDate: string | null;
@@ -29,6 +30,9 @@ type AssignmentRow = {
     autoScore: number | null;
     teacherScore: number | null;
     feedback: string | null;
+    learnerSummary: string | null;
+    attachmentUrl: string | null;
+    attachmentName: string | null;
   } | null;
 };
 
@@ -40,7 +44,14 @@ type ProjectRow = {
   visibility: string;
   thumbnail: string | null;
   status: string;
+  dueDate: string | null;
   updatedAt: string;
+  submittedAt: string | null;
+  submissionAttachmentUrl: string | null;
+  submissionAttachmentName: string | null;
+  submissionScore: number | null;
+  submissionFeedback: string | null;
+  submissionSummary: string | null;
 };
 
 export function FamilyStudentDetailClient({
@@ -67,22 +78,31 @@ export function FamilyStudentDetailClient({
   }, [id]);
 
   useEffect(() => {
-    if (!id || !student?.canViewGrades) return;
-    setLoadingProgress(true);
-    fetch(`/api/family/students/${id}/progress`)
-      .then((res) => (res.ok ? res.json() : { assignments: [] }))
-      .then((data) => setAssignments(data.assignments ?? []))
-      .finally(() => setLoadingProgress(false));
-  }, [id, student?.canViewGrades]);
-
-  useEffect(() => {
-    if (!id || !student?.canViewPortfolio) return;
-    setLoadingPortfolio(true);
-    fetch(`/api/family/students/${id}/portfolio`)
-      .then((res) => (res.ok ? res.json() : { projects: [] }))
-      .then((data) => setProjects(data.projects ?? []))
-      .finally(() => setLoadingPortfolio(false));
-  }, [id, student?.canViewPortfolio]);
+    if (!id || !student) return;
+    const needsProgress = student.canViewGrades;
+    const needsPortfolio = student.canViewPortfolio;
+    if (!needsProgress && !needsPortfolio) return;
+    if (needsProgress) setLoadingProgress(true);
+    if (needsPortfolio) setLoadingPortfolio(true);
+    const promises: Promise<void>[] = [];
+    if (needsProgress) {
+      promises.push(
+        fetch(`/api/family/students/${id}/progress`)
+          .then((res) => (res.ok ? res.json() : { assignments: [] }))
+          .then((data) => setAssignments(data.assignments ?? []))
+          .finally(() => setLoadingProgress(false))
+      );
+    }
+    if (needsPortfolio) {
+      promises.push(
+        fetch(`/api/family/students/${id}/portfolio`)
+          .then((res) => (res.ok ? res.json() : { projects: [] }))
+          .then((data) => setProjects(data.projects ?? []))
+          .finally(() => setLoadingPortfolio(false))
+      );
+    }
+    Promise.all(promises);
+  }, [id, student]);
 
   if (!studentId) {
     return (
@@ -179,9 +199,32 @@ export function FamilyStudentDetailClient({
                         const score = a.submission?.teacherScore ?? a.submission?.autoScore;
                         const scoreStr =
                           score != null ? `${score} / ${a.maxPoints}` : "—";
+                        const hasDetails = a.description || a.submission?.learnerSummary || a.submission?.attachmentUrl;
                         return (
                           <tr key={a.id} className="border-b border-border/80 hover:bg-muted/20">
-                            <td className="px-4 py-3 font-medium text-foreground">{a.title}</td>
+                            <td className="px-4 py-3">
+                              <div className="font-medium text-foreground">{a.title}</div>
+                              {hasDetails && (
+                                <div className="mt-1 space-y-0.5 text-xs text-muted-foreground">
+                                  {a.description && (
+                                    <p className="line-clamp-2">{a.description}</p>
+                                  )}
+                                  {a.submission?.learnerSummary && (
+                                    <p><span className="font-medium text-foreground">What they did: </span>{a.submission.learnerSummary}</p>
+                                  )}
+                                  {a.submission?.attachmentUrl && (
+                                    <a
+                                      href={a.submission.attachmentUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-primary hover:underline"
+                                    >
+                                      {a.submission.attachmentName || "View attachment"}
+                                    </a>
+                                  )}
+                                </div>
+                              )}
+                            </td>
                             <td className="px-4 py-3 text-muted-foreground">{a.subject}</td>
                             <td className="px-4 py-3 text-muted-foreground">
                               {a.dueDate ? new Date(a.dueDate).toLocaleDateString() : "—"}
@@ -216,7 +259,7 @@ export function FamilyStudentDetailClient({
             <div className="rounded-2xl border border-border bg-card overflow-hidden">
               <div className="border-b border-border bg-muted/30 px-4 py-3">
                 <h2 className="font-medium text-foreground">Projects</h2>
-                <p className="text-xs text-muted-foreground">Read-only view of coding projects.</p>
+                <p className="text-xs text-muted-foreground">Projects, submissions, and scores (coding, documents, presentations, design).</p>
               </div>
               <div className="p-4">
                 {loadingPortfolio ? (
@@ -243,6 +286,36 @@ export function FamilyStudentDetailClient({
                         {p.description && (
                           <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
                             {p.description}
+                          </p>
+                        )}
+                        {p.dueDate && (
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            Due {new Date(p.dueDate).toLocaleDateString()}
+                          </p>
+                        )}
+                        {p.submittedAt && (
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            Submitted {new Date(p.submittedAt).toLocaleDateString()}
+                          </p>
+                        )}
+                        {p.submissionSummary && (
+                          <p className="mt-2 line-clamp-2 text-xs text-foreground">
+                            {p.submissionSummary}
+                          </p>
+                        )}
+                        {p.submissionAttachmentName && (
+                          <p className="mt-1 text-xs text-primary">
+                            📎 {p.submissionAttachmentName}
+                          </p>
+                        )}
+                        {p.submissionScore != null && (
+                          <p className="mt-2 text-sm font-medium text-foreground">
+                            Score: {p.submissionScore} / 100
+                          </p>
+                        )}
+                        {p.submissionFeedback && (
+                          <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                            {p.submissionFeedback}
                           </p>
                         )}
                         <p className="mt-2 text-xs text-muted-foreground">

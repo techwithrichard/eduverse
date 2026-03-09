@@ -12,11 +12,11 @@ import { NotificationBell } from "@/components/notifications/notification-bell";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 const NAV = [
-  { href: "/admin/dashboard", label: "Dashboard" },
   { href: "/admin/users", label: "Users" },
   { href: "/admin/roles", label: "Roles" },
   { href: "/admin/schools", label: "Schools" },
-  { href: "/admin/academic/structure", label: "Academic" },
+  { href: "/admin/academic/classes-enrollment", label: "Classes & Enrollment" },
+  { href: "/admin/academic/structure", label: "Academic Structure" },
   { href: "/admin/guardians", label: "Guardians" },
   { href: "/admin/competitions", label: "Competitions" },
   { href: "/admin/reports", label: "Reports" },
@@ -77,7 +77,7 @@ export function AdminShell({
             className="ml-2 font-semibold text-foreground"
             onClick={closeMobileMenu}
           >
-            <span className={sidebarOpen ? "lg:inline" : "lg:hidden"}>Eduverse</span>
+            <span className={sidebarOpen ? "lg:inline" : "lg:hidden"}>Dashboard</span>
           </Link>
           <button
             type="button"
@@ -90,7 +90,7 @@ export function AdminShell({
             </svg>
           </button>
         </div>
-        <nav className="flex-1 space-y-0.5 overflow-y-auto p-2" aria-label="Admin navigation">
+        <nav className="flex-1 min-h-0 space-y-0.5 overflow-y-auto p-2" aria-label="Admin navigation">
           {NAV.map(({ href, label }) => {
             const active = pathname === href || (href !== "/admin/dashboard" && pathname.startsWith(href));
             return (
@@ -111,7 +111,7 @@ export function AdminShell({
             );
           })}
         </nav>
-        <div className="border-t border-border p-2 space-y-0.5">
+        <div className="shrink-0 border-t border-border p-2 space-y-0.5">
           <Link
             href="/family"
             onClick={closeMobileMenu}

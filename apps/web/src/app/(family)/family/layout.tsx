@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { FamilyHeaderClient } from "@/components/family/family-header-client";
+import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { getSession } from "@/lib/auth/server";
 import type { ReactNode } from "react";
 
@@ -16,11 +16,11 @@ export default async function FamilyLayout({
     [session.user.profile?.firstName, session.user.profile?.lastName].filter(Boolean).join(" ") ||
     session.user.email ||
     "Family";
+  const roleNames = (session.user.roleNames as string[]) ?? [];
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-amber-50/80 to-background dark:from-amber-950/20 dark:to-background">
-      <FamilyHeaderClient name={name} />
-      <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>
-    </div>
+    <DashboardShell userDisplayName={name} roleNames={roleNames}>
+      {children}
+    </DashboardShell>
   );
 }

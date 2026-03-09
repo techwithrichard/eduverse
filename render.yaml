@@ -1,0 +1,39 @@
+# Render Blueprint: Eduverse Web App + PostgreSQL
+# Docs: https://render.com/docs/blueprint-spec
+#
+# To use: Connect your repo in Render Dashboard, then use "New > Blueprint"
+# and point to this file, OR create the services manually using the values below.
+
+services:
+  # Next.js web app (apps/web)
+  - type: web
+    name: eduverse-web
+    runtime: node
+    region: oregon
+
+    # Build from monorepo root so workspace packages (@eduverse/database, etc.) are available
+    buildCommand: pnpm install && pnpm run build --filter=@eduverse/web
+    startCommand: pnpm run start:web
+
+    # Node 20 (set in .node-version or override here)
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: NEXTAUTH_URL
+        sync: false
+        # Set in Dashboard: https://your-app-name.onrender.com
+      - key: NEXTAUTH_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: eduverse-db
+          property: connectionString
+
+databases:
+  - name: eduverse-db
+    databaseName: eduverse
+    user: eduverse
+    region: oregon
+    plan: free
+    # After first deploy, run migrations: use DATABASE_URL from Render and run
+    # pnpm run db:push (or db:migrate) from your machine once.

@@ -76,6 +76,9 @@ export async function GET(
           autoScore: submission.autoScore,
           teacherScore: submission.teacherScore,
           feedback: submission.feedback,
+          learnerSummary: submission.learnerSummary,
+          attachmentUrl: submission.attachmentUrl,
+          attachmentName: submission.attachmentName,
           regradeRequestedAt: (submission.content as { regradeRequestedAt?: string } | null)?.regradeRequestedAt ?? null,
         }
       : null,

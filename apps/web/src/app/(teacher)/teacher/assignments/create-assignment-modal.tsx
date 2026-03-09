@@ -53,6 +53,8 @@ export function CreateAssignmentModal({ scheduleId, onClose, onCreated }: Props)
         setError(data.error || "Failed to create");
         return;
       }
+      alert("Success! Assignment created.");
+      onClose();
       onCreated();
     } finally {
       setSaving(false);

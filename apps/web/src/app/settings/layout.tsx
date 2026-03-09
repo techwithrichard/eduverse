@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
+import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { getSession } from "@/lib/auth/server";
 import type { ReactNode } from "react";
-import Link from "next/link";
 
 export default async function SettingsLayout({
   children,
@@ -12,20 +12,15 @@ export default async function SettingsLayout({
   if (!session?.user) {
     redirect("/login");
   }
+  const name =
+    [session.user.profile?.firstName, session.user.profile?.lastName].filter(Boolean).join(" ") ||
+    session.user.email ||
+    "User";
+  const roleNames = (session.user.roleNames as string[]) ?? [];
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-border bg-card">
-        <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-4">
-          <Link href="/" className="font-semibold text-foreground hover:underline">
-            Eduverse
-          </Link>
-          <Link href="/" className="text-sm text-muted-foreground hover:text-foreground">
-            Back
-          </Link>
-        </div>
-      </header>
-      <main className="mx-auto max-w-4xl px-4 py-8">{children}</main>
-    </div>
+    <DashboardShell userDisplayName={name} roleNames={roleNames}>
+      <div className="mx-auto max-w-4xl">{children}</div>
+    </DashboardShell>
   );
 }

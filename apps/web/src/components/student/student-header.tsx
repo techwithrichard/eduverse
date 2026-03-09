@@ -8,8 +8,8 @@ export function StudentHeader({ name }: { name: string }) {
   return (
     <header className="flex shrink-0 items-center justify-between border-b border-border bg-card px-4 py-2">
       <div className="flex items-center gap-4">
-        <Link href="/learn" className="font-semibold text-foreground hover:underline">
-          Eduverse
+        <Link href="/dashboard" className="font-semibold text-foreground hover:underline">
+          Dashboard
         </Link>
         <Link href="/learn/assignments" className="text-sm text-muted-foreground hover:text-foreground">
           Assignments

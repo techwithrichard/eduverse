@@ -14,7 +14,8 @@
     "db:push": "dotenv -e ../../.env -- prisma db push",
     "db:migrate": "dotenv -e ../../.env -- prisma migrate dev",
     "db:seed": "dotenv -e ../../.env -- tsx prisma/seed.ts",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "db:add-missing-columns": "dotenv -e ../../.env -- tsx prisma/add-missing-columns.ts"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",

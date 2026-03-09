@@ -26,8 +26,16 @@ export async function GET(
     visibility: project.visibility,
     content: project.content,
     status: project.status,
+    dueDate: project.dueDate?.toISOString() ?? null,
     createdAt: project.createdAt.toISOString(),
     updatedAt: project.updatedAt.toISOString(),
+    submittedAt: (project as { submittedAt?: Date }).submittedAt?.toISOString() ?? null,
+    submissionAttachmentUrl: (project as { submissionAttachmentUrl?: string }).submissionAttachmentUrl ?? null,
+    submissionAttachmentName: (project as { submissionAttachmentName?: string }).submissionAttachmentName ?? null,
+    submissionAttachmentMime: (project as { submissionAttachmentMime?: string }).submissionAttachmentMime ?? null,
+    submissionScore: (project as { submissionScore?: number }).submissionScore ?? null,
+    submissionFeedback: (project as { submissionFeedback?: string }).submissionFeedback ?? null,
+    submissionSummary: (project as { submissionSummary?: string }).submissionSummary ?? null,
   });
 }
 
@@ -53,8 +61,18 @@ export async function PATCH(
   if (typeof body.visibility === "string" && ["PRIVATE", "CLASS", "GRADE", "SCHOOL", "DISTRICT", "PUBLIC"].includes(body.visibility)) {
     updates.visibility = body.visibility;
   }
+  if (body.dueDate !== undefined) {
+    updates.dueDate = body.dueDate === null || body.dueDate === "" ? null : new Date(body.dueDate);
+  }
   if (body.content !== undefined && body.content !== null) {
     updates.content = body.content;
+  }
+  if (session.user.id === project.studentId) {
+    if (body.submittedAt !== undefined) updates.submittedAt = body.submittedAt ? new Date(body.submittedAt) : null;
+    if (body.submissionAttachmentUrl !== undefined) updates.submissionAttachmentUrl = body.submissionAttachmentUrl ?? null;
+    if (body.submissionAttachmentName !== undefined) updates.submissionAttachmentName = body.submissionAttachmentName ?? null;
+    if (body.submissionAttachmentMime !== undefined) updates.submissionAttachmentMime = body.submissionAttachmentMime ?? null;
+    if (body.submissionSummary !== undefined) updates.submissionSummary = body.submissionSummary ?? null;
   }
   const updated = await prisma.project.update({
     where: { id },

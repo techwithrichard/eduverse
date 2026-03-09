@@ -3,8 +3,11 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/options";
 import { prisma } from "@eduverse/database";
 
+const DEFAULT_ENROLLMENTS_LIMIT = 200;
+const MAX_ENROLLMENTS_LIMIT = 500;
+
 /**
- * GET: list enrollments (students) for a section. Query: sectionId
+ * GET: list enrollments (students) for a section. Query: sectionId, limit?, cursor?
  */
 export async function GET(req: Request) {
   const session = await getServerSession(authOptions);
@@ -12,8 +15,14 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   const institutionId = session.user.institutionId as string;
-  const sectionId = new URL(req.url).searchParams.get("sectionId");
+  const { searchParams } = new URL(req.url);
+  const sectionId = searchParams.get("sectionId");
   if (!sectionId) return NextResponse.json({ error: "sectionId required" }, { status: 400 });
+  const limit = Math.min(
+    Number(searchParams.get("limit")) || DEFAULT_ENROLLMENTS_LIMIT,
+    MAX_ENROLLMENTS_LIMIT
+  );
+  const cursor = searchParams.get("cursor") ?? undefined;
 
   const section = await prisma.section.findFirst({
     where: { id: sectionId, branch: { institutionId } },
@@ -33,9 +42,15 @@ export async function GET(req: Request) {
       },
     },
     orderBy: { enrolledAt: "asc" },
+    take: limit + 1,
+    skip: cursor ? 1 : 0,
+    cursor: cursor ? { id: cursor } : undefined,
   });
 
-  const list = enrollments.map((e) => ({
+  const hasMore = enrollments.length > limit;
+  const slice = hasMore ? enrollments.slice(0, limit) : enrollments;
+  const nextCursor = hasMore ? slice[slice.length - 1]?.id : null;
+  const result = slice.map((e) => ({
     id: e.id,
     studentId: e.studentId,
     enrolledAt: e.enrolledAt.toISOString(),
@@ -47,5 +62,6 @@ export async function GET(req: Request) {
     },
   }));
 
-  return NextResponse.json({ enrollments: list });
+  if (cursor !== undefined) return NextResponse.json({ enrollments: result, nextCursor });
+  return NextResponse.json({ enrollments: result });
 }

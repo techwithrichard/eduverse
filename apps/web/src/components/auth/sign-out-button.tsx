@@ -16,7 +16,7 @@ function safeCallbackUrl(url: string): string {
   return url.startsWith("/") && !url.startsWith("//") ? url : "/";
 }
 
-export function SignOutButton({ className, children, callbackUrl = "/" }: Props) {
+export function SignOutButton({ className, children, callbackUrl = "/login" }: Props) {
   return (
     <button
       type="button"

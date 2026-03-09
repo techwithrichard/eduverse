@@ -6,7 +6,8 @@ import { runAutoGrade } from "@/lib/auto-grade";
 
 /**
  * POST /api/assignments/[id]/submit — submit assignment (student)
- * Body: { projectId?: string, content?: object } — either link a project or paste content (e.g. quiz)
+ * Body: { projectId?: string, content?: object, learnerSummary?: string, attachmentUrl?: string, attachmentName?: string, attachmentMime?: string }
+ * Submit a project, and/or a file (via attachmentUrl) and/or a brief overview (learnerSummary).
  */
 export async function POST(
   req: Request,
@@ -46,6 +47,10 @@ export async function POST(
   const body = await req.json().catch(() => ({}));
   const projectId = typeof body.projectId === "string" ? body.projectId.trim() || null : null;
   const content = body.content && typeof body.content === "object" ? body.content : null;
+  const learnerSummary = typeof body.learnerSummary === "string" ? body.learnerSummary.trim() || null : null;
+  const attachmentUrl = typeof body.attachmentUrl === "string" ? body.attachmentUrl.trim() || null : null;
+  const attachmentName = typeof body.attachmentName === "string" ? body.attachmentName.trim() || null : null;
+  const attachmentMime = typeof body.attachmentMime === "string" ? body.attachmentMime.trim() || null : null;
 
   if (projectId) {
     const project = await prisma.project.findFirst({
@@ -54,6 +59,13 @@ export async function POST(
     if (!project) {
       return NextResponse.json({ error: "Project not found or not yours" }, { status: 400 });
     }
+  }
+
+  if (!projectId && !content && !attachmentUrl) {
+    return NextResponse.json(
+      { error: "Provide a project, content, or file attachment" },
+      { status: 400 }
+    );
   }
 
   const now = new Date();
@@ -79,6 +91,10 @@ export async function POST(
       studentId,
       projectId: projectId ?? undefined,
       content: content ?? undefined,
+      learnerSummary: learnerSummary ?? undefined,
+      attachmentUrl: attachmentUrl ?? undefined,
+      attachmentName: attachmentName ?? undefined,
+      attachmentMime: attachmentMime ?? undefined,
       status,
       submittedAt: now,
       autoScore: autoScore ?? undefined,
@@ -86,6 +102,10 @@ export async function POST(
     update: {
       projectId: projectId ?? undefined,
       content: content ?? undefined,
+      learnerSummary: learnerSummary ?? undefined,
+      attachmentUrl: attachmentUrl ?? undefined,
+      attachmentName: attachmentName ?? undefined,
+      attachmentMime: attachmentMime ?? undefined,
       status,
       submittedAt: now,
       teacherScore: null,

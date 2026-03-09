@@ -1,36 +1,35 @@
 "use client";
 
 /**
- * Login page with institution slug / subdomain detection (requirements: acme.eduverse.local).
- * Slug from: subdomain (acme.eduverse.local), query (?institution=acme), or default demo-eduverse.
+ * Login page with institution slug from query (?institution=acme) or default demo-eduverse.
+ * Initial slug uses only URL searchParams so server and client match (avoids hydration error when
+ * opening via 127.0.0.1 where hostname would otherwise be used).
  */
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@eduverse/ui";
 
-function getInstitutionSlug(): string {
-  if (typeof window === "undefined") return "demo-eduverse";
-  const host = window.location.hostname;
-  const parts = host.split(".");
-  if (parts.length >= 3) {
-    const sub = parts[0];
-    if (sub && sub !== "www" && sub !== "app") return sub;
-  }
-  const params = new URLSearchParams(window.location.search);
-  const q = params.get("institution");
-  if (q) return q.trim();
-  return "demo-eduverse";
-}
-
 function LoginForm() {
   const searchParams = useSearchParams();
-  const [slug, setSlug] = useState(() => {
+  const [slug, setSlug] = useState(
+    () => searchParams.get("institution")?.trim() || "demo-eduverse"
+  );
+  useEffect(() => {
     const q = searchParams.get("institution");
-    if (q) return q.trim();
-    return getInstitutionSlug();
-  });
+    if (q?.trim()) {
+      setSlug(q.trim());
+      return;
+    }
+    if (typeof window === "undefined") return;
+    const host = window.location.hostname;
+    const parts = host.split(".");
+    if (parts.length >= 3) {
+      const sub = parts[0];
+      if (sub && sub !== "www" && sub !== "app") setSlug(sub);
+    }
+  }, [searchParams]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -48,16 +47,23 @@ function LoginForm() {
         redirect: false,
       });
       if (!res) {
-        setError("Sign-in failed. Please try again.");
+        setError("Sign-in failed. The server may be unreachable. Check that the app is running and NEXTAUTH_URL in .env matches your browser URL (e.g. http://localhost:3000).");
+        return;
+      }
+      if (res.status === 429) {
+        setError("Too many login attempts. Please try again in 15 minutes.");
         return;
       }
       if (res.error) {
         setError(typeof res.error === "string" ? res.error : "Invalid email, password, or institution.");
         return;
       }
-      const raw = searchParams.get("callbackUrl") || "/";
-      // Prevent open redirect: allow only same-origin relative paths
-      const callback = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/";
+      if (!res.ok) {
+        setError("Sign-in failed. Please check your email, password, and institution slug.");
+        return;
+      }
+      const raw = searchParams.get("callbackUrl") || "/dashboard";
+      const callback = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/dashboard";
       window.location.href = callback;
     } catch (err) {
       setError("Something went wrong. Please try again.");

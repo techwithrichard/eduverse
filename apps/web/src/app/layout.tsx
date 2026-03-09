@@ -22,10 +22,15 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const session = await getSession();
+  let session = null;
+  try {
+    session = await getSession();
+  } catch (e) {
+    console.error("Root layout: getSession failed", e);
+  }
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className="min-h-screen bg-background font-sans text-foreground antialiased">
+      <body className="min-h-screen bg-background font-sans text-foreground antialiased" suppressHydrationWarning>
         <ThemeProvider>
           <AuthSessionProvider session={session}>
             <SkipLink />

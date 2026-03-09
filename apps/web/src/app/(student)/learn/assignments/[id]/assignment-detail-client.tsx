@@ -21,6 +21,9 @@ type Assignment = {
     autoScore: number | null;
     teacherScore: number | null;
     feedback: string | null;
+    learnerSummary: string | null;
+    attachmentUrl: string | null;
+    attachmentName: string | null;
     regradeRequestedAt: string | null;
   } | null;
 };
@@ -138,6 +141,24 @@ export function AssignmentDetailClient({ assignmentId }: { assignmentId: string 
           )}
           {sub.feedback && (
             <p className="mt-2 text-sm text-muted-foreground">{sub.feedback}</p>
+          )}
+          {sub.learnerSummary && (
+            <p className="mt-2 text-sm text-muted-foreground">
+              <span className="font-medium text-foreground">Your overview: </span>
+              {sub.learnerSummary}
+            </p>
+          )}
+          {sub.attachmentUrl && (
+            <p className="mt-2 text-sm">
+              <a
+                href={sub.attachmentUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary hover:underline"
+              >
+                {sub.attachmentName || "View attached file"}
+              </a>
+            </p>
           )}
           {(sub.status === "GRADED" || sub.status === "RETURNED") && (
             <div className="mt-3">

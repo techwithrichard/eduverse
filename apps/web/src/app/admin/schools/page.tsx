@@ -21,10 +21,26 @@ export default async function AdminSchoolsPage() {
     where: { institutionId },
     orderBy: { name: "asc" },
     include: {
-      streams: { orderBy: [{ sequence: "asc" }, { name: "asc" }] },
       _count: { select: { sections: true } },
     },
   });
+
+  const branchIds = branches.map((b) => b.id);
+  const streamsByBranch =
+    branchIds.length > 0
+      ? await prisma.stream.findMany({
+          where: { branchId: { in: branchIds } },
+          orderBy: [{ sequence: "asc" }, { name: "asc" }],
+        })
+      : [];
+  const streamsByBranchId = streamsByBranch.reduce(
+    (acc, s) => {
+      if (!acc[s.branchId]) acc[s.branchId] = [];
+      acc[s.branchId].push({ id: s.id, name: s.name, sequence: s.sequence });
+      return acc;
+    },
+    {} as Record<string, { id: string; name: string; sequence: number }[]>
+  );
 
   const schools: SchoolWithStreams[] = branches.map((b) => ({
     id: b.id,
@@ -32,7 +48,7 @@ export default async function AdminSchoolsPage() {
     location: b.location,
     timezone: b.timezone,
     sectionCount: b._count.sections,
-    streams: b.streams.map((s) => ({ id: s.id, name: s.name, sequence: s.sequence })),
+    streams: streamsByBranchId[b.id] ?? [],
   }));
 
   return (

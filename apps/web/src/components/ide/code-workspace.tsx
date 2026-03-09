@@ -33,14 +33,16 @@ type CodeWorkspaceProps = {
   initialVisibility: string;
   learnerLevel: LearnerLevel;
   onSave?: (content: ProjectContent, visibility: string) => Promise<void>;
+  backHref?: string;
 };
+
+export type SpriteState = { x: number; y: number; direction: number; size: number; visible: boolean; name: string };
+export type StageOptions = { sprite: SpriteState; backdropUrl: string | null };
 
 const CONSOLE_MESSAGE_TYPE = "eduverse-ide-console";
 const STAGE_SET_SPRITE = "eduverse-set-sprite";
 const STAGE_SET_BACKDROP = "eduverse-set-backdrop";
 
-export type SpriteState = { x: number; y: number; direction: number; size: number; visible: boolean; name: string };
-export type StageOptions = { sprite: SpriteState; backdropUrl: string | null };
 
 const DEFAULT_SPRITE: SpriteState = { x: 0, y: 0, direction: 90, size: 100, visible: true, name: "Sprite1" };
 const DEFAULT_STAGE_HTML = buildPreviewHtml("", { sprite: DEFAULT_SPRITE, backdropUrl: null });
@@ -159,6 +161,7 @@ export function CodeWorkspace({
   initialVisibility,
   learnerLevel,
   onSave,
+  backHref = "/learn",
 }: CodeWorkspaceProps) {
   const [content, setContent] = useState<ProjectContent>(() => ({
     ...initialContent,
@@ -257,9 +260,9 @@ export function CodeWorkspace({
       {/* Toolbar */}
       <header className="flex shrink-0 items-center gap-2 border-b border-border bg-muted/30 px-3 py-2">
         <Link
-          href="/learn"
+          href={backHref}
           className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-          title="My Projects"
+          title={backHref === "/learn" ? "My Projects" : "Back to project"}
         >
           ←
         </Link>

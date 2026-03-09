@@ -92,6 +92,7 @@ export function CodeWorkspaceClient({
       initialVisibility={project.visibility}
       learnerLevel={learnerLevel}
       onSave={handleSave}
+      backHref={`/learn/project/${projectId}`}
     />
   );
 }

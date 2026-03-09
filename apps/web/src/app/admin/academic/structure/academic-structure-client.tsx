@@ -110,25 +110,26 @@ export function AcademicStructureClient({ tree }: { tree: YearNode[] }) {
               const orderedSections = getOrderedSections(grade);
               return (
                 <div key={grade.id} className="ml-2 border-l border-border pl-4">
-                  <button
-                    type="button"
-                    onClick={() => toggle(grade.id)}
-                    className="flex w-full items-center gap-2 py-2 text-left font-medium text-foreground hover:bg-accent/50"
-                  >
-                    <span className="text-muted-foreground">{isOpen ? "▼" : "▶"}</span>
-                    {grade.name}
-                    <span className="text-sm font-normal text-muted-foreground">
-                      ({grade.sections.length} section{grade.sections.length !== 1 ? "s" : ""})
-                    </span>
+                  <div className="flex w-full items-center gap-2 py-2">
+                    <button
+                      type="button"
+                      onClick={() => toggle(grade.id)}
+                      className="flex flex-1 items-center gap-2 text-left font-medium text-foreground hover:bg-accent/50"
+                    >
+                      <span className="text-muted-foreground">{isOpen ? "▼" : "▶"}</span>
+                      {grade.name}
+                      <span className="text-sm font-normal text-muted-foreground">
+                        ({grade.sections.length} section{grade.sections.length !== 1 ? "s" : ""})
+                      </span>
+                    </button>
                     <Button
                       variant="outline"
                       size="sm"
-                      className="ml-auto"
                       onClick={(e) => e.stopPropagation()}
                     >
                       + Add Section
                     </Button>
-                  </button>
+                  </div>
                   {isOpen && (
                     <SectionList
                       gradeLevelId={grade.id}

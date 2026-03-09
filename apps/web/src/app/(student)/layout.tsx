@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { StudentHeader } from "@/components/student/student-header";
+import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { getSession } from "@/lib/auth/server";
 import type { ReactNode } from "react";
 
@@ -16,11 +16,11 @@ export default async function StudentLayout({
     [session.user.profile?.firstName, session.user.profile?.lastName].filter(Boolean).join(" ") ||
     session.user.email ||
     "Student";
+  const roleNames = (session.user.roleNames as string[]) ?? [];
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <StudentHeader name={name} />
-      <main className="flex-1 p-4">{children}</main>
-    </div>
+    <DashboardShell userDisplayName={name} roleNames={roleNames}>
+      {children}
+    </DashboardShell>
   );
 }

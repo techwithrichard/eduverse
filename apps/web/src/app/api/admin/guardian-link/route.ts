@@ -43,6 +43,7 @@ export async function POST(req: Request) {
   const canViewPortfolio = body.canViewPortfolio !== false;
   const canCommunicate = body.canCommunicate !== false;
   const isPrimary = body.isPrimary === true;
+  const receivesNotifications = body.receivesNotifications !== false;
 
   const link = await prisma.guardianStudent.upsert({
     where: {
@@ -56,6 +57,7 @@ export async function POST(req: Request) {
       canViewGrades,
       canViewPortfolio,
       canCommunicate,
+      receivesNotifications,
     },
     update: {
       relationship,
@@ -63,6 +65,7 @@ export async function POST(req: Request) {
       canViewGrades,
       canViewPortfolio,
       canCommunicate,
+      receivesNotifications,
     },
   });
 

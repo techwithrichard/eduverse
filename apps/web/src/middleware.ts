@@ -47,21 +47,23 @@ export async function middleware(req: NextRequest) {
     secret: process.env.NEXTAUTH_SECRET,
   });
 
-  if (path.startsWith("/admin")) {
+  if (path.startsWith("/dashboard") || path.startsWith("/admin")) {
     if (!token) {
       const signIn = new URL("/login", req.url);
       signIn.searchParams.set("callbackUrl", req.nextUrl.pathname);
       return NextResponse.redirect(signIn);
     }
-    const roleNames = (token.roleNames as string[]) ?? [];
-    const isAdmin = roleNames.includes("School Admin");
-    if (!isAdmin) {
-      return NextResponse.redirect(new URL("/", req.url));
+    if (path.startsWith("/admin")) {
+      const roleNames = (token.roleNames as string[]) ?? [];
+      const isAdmin = roleNames.includes("School Admin");
+      if (!isAdmin) {
+        return NextResponse.redirect(new URL("/dashboard", req.url));
+      }
     }
     return NextResponse.next();
   }
 
-  if (path.startsWith("/learn") || path.startsWith("/competitions") || path.startsWith("/family") || path.startsWith("/settings")) {
+  if (path.startsWith("/teacher") || path.startsWith("/learn") || path.startsWith("/competitions") || path.startsWith("/family") || path.startsWith("/settings")) {
     if (!token) {
       const signIn = new URL("/login", req.url);
       signIn.searchParams.set("callbackUrl", req.nextUrl.pathname);
@@ -75,7 +77,10 @@ export async function middleware(req: NextRequest) {
 
 export const config = {
   matcher: [
+    "/dashboard",
+    "/dashboard/:path*",
     "/admin/:path*",
+    "/teacher/:path*",
     "/learn/:path*",
     "/competitions/:path*",
     "/family/:path*",

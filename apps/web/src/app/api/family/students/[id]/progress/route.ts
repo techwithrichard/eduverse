@@ -46,35 +46,54 @@ export async function GET(
       },
     },
     orderBy: { dueDate: "asc" },
+    take: 200,
   });
 
-  const withSubmissions = await Promise.all(
-    assignments.map(async (a) => {
-      const sub = await prisma.submission.findUnique({
-        where: {
-          assignmentId_studentId: { assignmentId: a.id, studentId },
-        },
-      });
-      return {
-        id: a.id,
-        title: a.title,
-        type: a.type,
-        maxPoints: a.maxPoints,
-        dueDate: a.dueDate?.toISOString() ?? null,
-        subject: a.schedule?.subject?.code ?? "",
-        section: a.schedule?.section?.name ?? "",
-        submission: sub
-          ? {
-              status: sub.status,
-              submittedAt: sub.submittedAt?.toISOString() ?? null,
-              autoScore: sub.autoScore,
-              teacherScore: sub.teacherScore,
-              feedback: sub.feedback,
-            }
-          : null,
-      };
-    })
-  );
+  const assignmentIds = assignments.map((a) => a.id);
+  const submissions =
+    assignmentIds.length > 0
+      ? await prisma.submission.findMany({
+          where: { assignmentId: { in: assignmentIds }, studentId },
+          select: {
+            assignmentId: true,
+            status: true,
+            submittedAt: true,
+            autoScore: true,
+            teacherScore: true,
+            feedback: true,
+            learnerSummary: true,
+            attachmentUrl: true,
+            attachmentName: true,
+          },
+        })
+      : [];
+  const submissionByAssignmentId = new Map(submissions.map((s) => [s.assignmentId, s]));
+
+  const withSubmissions = assignments.map((a) => {
+    const sub = submissionByAssignmentId.get(a.id);
+    return {
+      id: a.id,
+      title: a.title,
+      description: a.description ?? null,
+      type: a.type,
+      maxPoints: a.maxPoints,
+      dueDate: a.dueDate?.toISOString() ?? null,
+      subject: a.schedule?.subject?.code ?? "",
+      section: a.schedule?.section?.name ?? "",
+      submission: sub
+        ? {
+            status: sub.status,
+            submittedAt: sub.submittedAt?.toISOString() ?? null,
+            autoScore: sub.autoScore,
+            teacherScore: sub.teacherScore,
+            feedback: sub.feedback,
+            learnerSummary: sub.learnerSummary,
+            attachmentUrl: sub.attachmentUrl,
+            attachmentName: sub.attachmentName,
+          }
+        : null,
+    };
+  });
 
   return NextResponse.json({ assignments: withSubmissions });
 }

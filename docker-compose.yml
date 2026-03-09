@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: eduverse_dev
       POSTGRES_DB: eduverse
     ports:
-      - "5432:5432"
+      - "5433:5432"   # use 5433 on host to avoid conflict with local Postgres on 5432
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -33,4 +33,6 @@ services:
 
 volumes:
   postgres_data:
+    name: eduverse_postgres_data
   redis_data:
+    name: eduverse_redis_data

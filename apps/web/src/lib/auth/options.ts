@@ -119,6 +119,11 @@ export const authOptions: NextAuthOptions = {
     maxAge: 30 * 24 * 60 * 60, // 30 days
   },
   callbacks: {
+    redirect({ url, baseUrl }) {
+      if (url.startsWith("/")) return `${baseUrl}${url}`;
+      if (new URL(url).origin === baseUrl) return url;
+      return baseUrl + "/dashboard";
+    },
     async jwt({ token, user }) {
       if (user) {
         const u = user as unknown as {
@@ -154,4 +159,5 @@ export const authOptions: NextAuthOptions = {
     signIn: "/login",
   },
   secret: NEXTAUTH_SECRET,
+  trustHost: true,
 };

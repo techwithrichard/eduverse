@@ -43,6 +43,7 @@ export async function GET(req: Request) {
         },
       },
       orderBy: { dueDate: "asc" },
+      take: 200,
     });
     assignmentIds.push(...assignments.map((a) => a.id));
 

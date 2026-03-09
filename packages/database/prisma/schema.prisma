@@ -154,16 +154,25 @@ model AcademicYear {
 
   institution   Institution @relation(fields: [institutionId], references: [id])
   gradeLevels   GradeLevel[]
+  enrollments   Enrollment[]
 
   @@unique([institutionId, name])
   @@map("academic_years")
 }
 
+enum ClassType {
+  GRADE_BASED   // e.g. Grade 6, 7
+  STREAM_BASED  // e.g. Grade 11 - Science PCM
+  CUSTOM        // e.g. Advanced Mathematics
+}
+
 model GradeLevel {
-  id              String   @id @default(cuid())
+  id              String    @id @default(cuid())
   academicYearId  String
   name            String
   sequence        Int
+  classType       ClassType @default(GRADE_BASED)
+  description     String?
 
   academicYear    AcademicYear @relation(fields: [academicYearId], references: [id])
   sections        Section[]
@@ -193,16 +202,26 @@ model Section {
   @@map("sections")
 }
 
+enum SubjectCategory {
+  CORE
+  ELECTIVE
+  EXTRACURRICULAR
+}
+
 model Subject {
-  id            String   @id @default(cuid())
+  id            String           @id @default(cuid())
   institutionId String
   code          String
   name          String
   description   String?
+  category      SubjectCategory? @default(CORE)
+  credits       Int?
+  requiresLab   Boolean          @default(false)
   gradeRange    Json
   prerequisites Json?
   standards     Json?
   tools         String[]
+  status        Status           @default(ACTIVE)
 
   institution   Institution @relation(fields: [institutionId], references: [id])
   schedules     ClassSchedule[]
@@ -213,35 +232,45 @@ model Subject {
 }
 
 model ClassSchedule {
-  id          String   @id @default(cuid())
-  sectionId   String
-  subjectId   String
-  teacherId   String
-  schedule    Json
-  room        String?
-  status      Status   @default(ACTIVE)
+  id           String   @id @default(cuid())
+  sectionId    String
+  subjectId    String
+  teacherId    String
+  schedule     Json
+  room         String?
+  status       Status   @default(ACTIVE)
+  weeklyHours  Int?     // hours per week for this section+subject
+  isPrimary    Boolean  @default(true) // primary vs assistant teacher
 
   section     Section  @relation(fields: [sectionId], references: [id])
   subject     Subject  @relation(fields: [subjectId], references: [id])
   teacher     User     @relation(fields: [teacherId], references: [id])
   assignments Assignment[]
 
+  @@index([sectionId])
   @@map("class_schedules")
 }
 
 model Enrollment {
-  id          String   @id @default(cuid())
-  studentId   String
-  sectionId   String
-  status      EnrollmentStatus @default(ACTIVE)
-  enrolledAt  DateTime @default(now())
-  withdrawnAt DateTime?
+  id                   String             @id @default(cuid())
+  studentId            String
+  sectionId            String
+  academicYearId       String?            // denormalized for promotion/filtering
+  status               EnrollmentStatus  @default(ACTIVE)
+  enrolledAt           DateTime          @default(now())
+  withdrawnAt          DateTime?
+  promotionRemarks     String?            // e.g. "Promoted", "Stream: PCM"
+  previousEnrollmentId String?            @unique // chain for promotion history (one-to-one: one next enrollment per previous)
 
-  student     User     @relation(fields: [studentId], references: [id])
-  section     Section  @relation(fields: [sectionId], references: [id])
+  student              User       @relation(fields: [studentId], references: [id])
+  section              Section    @relation(fields: [sectionId], references: [id])
+  academicYear         AcademicYear? @relation(fields: [academicYearId], references: [id], onDelete: SetNull)
+  previousEnrollment   Enrollment? @relation("EnrollmentChain", fields: [previousEnrollmentId], references: [id], onDelete: SetNull)
+  nextEnrollment       Enrollment? @relation("EnrollmentChain")
 
   @@unique([studentId, sectionId])
   @@index([sectionId, status])
+  @@index([academicYearId, status])
   @@map("enrollments")
 }
 
@@ -249,6 +278,8 @@ enum EnrollmentStatus {
   ACTIVE
   TRANSFERRED_WITHDRAWN
   GRADUATED
+  PROMOTED   // moved to next year/section via promotion
+  RETAINED   // repeated same or different section
 }
 
 // ==================== CURRICULUM & CONTENT ====================
@@ -286,6 +317,14 @@ model Project {
   status        ProjectStatus @default(DRAFT)
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
+  // Submission (deliverable + grading) — visible to student, parent, teacher
+  submittedAt             DateTime?
+  submissionAttachmentUrl String?
+  submissionAttachmentName String?
+  submissionAttachmentMime String?
+  submissionScore         Int?
+  submissionFeedback      String?
+  submissionSummary       String?   // brief description of what learner did
 
   student       User        @relation(fields: [studentId], references: [id])
   forkedFrom    Project?    @relation("Forks", fields: [forkedFromId], references: [id])
@@ -341,6 +380,7 @@ model Assignment {
   schedule        ClassSchedule @relation(fields: [scheduleId], references: [id])
   submissions     Submission[]
 
+  @@index([scheduleId])
   @@map("assignments")
 }
 
@@ -520,14 +560,15 @@ enum NotificationChannel {
 }
 
 model GuardianStudent {
-  id          String   @id @default(cuid())
-  guardianId  String
-  studentId   String
-  relationship String
-  isPrimary   Boolean  @default(false)
-  canViewGrades Boolean @default(true)
-  canViewPortfolio Boolean @default(true)
-  canCommunicate Boolean @default(true)
+  id                   String   @id @default(cuid())
+  guardianId           String
+  studentId            String
+  relationship         String   // "father", "mother", "Parent", "Guardian", etc.
+  isPrimary            Boolean  @default(false)
+  canViewGrades        Boolean  @default(true)
+  canViewPortfolio     Boolean  @default(true)
+  canCommunicate       Boolean  @default(true)
+  receivesNotifications Boolean @default(true) // school communications sent to this guardian
 
   guardian    User   @relation("GuardianToStudent", fields: [guardianId], references: [id])
   student     User   @relation("StudentToGuardian", fields: [studentId], references: [id])

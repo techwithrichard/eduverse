@@ -39,6 +39,7 @@ export function UsersPageClient({
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">((searchParams.get("sortOrder") as "asc" | "desc") ?? "asc");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showAddUser, setShowAddUser] = useState(false);
+  const [addUserPresetRole, setAddUserPresetRole] = useState<"Teacher" | "Student" | null>(null);
   const [editUser, setEditUser] = useState<UserListItem | null>(null);
   const [bulkAction, setBulkAction] = useState<"export" | "message" | "role" | "deactivate" | null>(null);
 
@@ -78,6 +79,15 @@ export function UsersPageClient({
   useEffect(() => {
     fetchUsers();
   }, [fetchUsers]);
+
+  // Open Add User modal with role preset when arriving from dashboard (e.g. /admin/users?addUser=Teacher)
+  useEffect(() => {
+    const preset = searchParams.get("addUser");
+    if (preset === "Teacher" || preset === "Student") {
+      setShowAddUser(true);
+      setAddUserPresetRole(preset);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     const q = new URLSearchParams();
@@ -258,11 +268,17 @@ export function UsersPageClient({
         <AddUserStepper
           roles={roles}
           sections={sectionsForSelect}
-          onClose={() => setShowAddUser(false)}
+          onClose={() => {
+            setShowAddUser(false);
+            setAddUserPresetRole(null);
+          }}
           onSuccess={() => {
             setShowAddUser(false);
+            setAddUserPresetRole(null);
             fetchUsers();
           }}
+          onUserCreated={fetchUsers}
+          initialRoleNames={addUserPresetRole ? [addUserPresetRole] : undefined}
         />
       )}
       {editUser && (

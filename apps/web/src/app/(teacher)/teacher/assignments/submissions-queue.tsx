@@ -12,6 +12,9 @@ type Submission = {
   autoScore: number | null;
   teacherScore: number | null;
   feedback: string | null;
+  learnerSummary: string | null;
+  attachmentUrl: string | null;
+  attachmentName: string | null;
   regradeRequestedAt: string | null;
   student: { id: string; email: string; profile: unknown };
   project: { id: string; title: string } | null;
@@ -117,22 +120,41 @@ export function SubmissionsQueue({ assignmentId, onClose, onGraded }: Props) {
                 return (
                   <tr key={s.id} className="border-b border-border last:border-0">
                     <td className="p-3">
-                      <span className="font-medium text-foreground">{name}</span>
-                      {s.regradeRequestedAt && (
-                        <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
-                          Regrade requested
-                        </span>
-                      )}
-                      {s.project && (
-                        <a
-                          href={`/learn/project/${s.project.id}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="ml-2 text-xs text-primary hover:underline"
-                        >
-                          View project
-                        </a>
-                      )}
+                      <div>
+                        <span className="font-medium text-foreground">{name}</span>
+                        {s.regradeRequestedAt && (
+                          <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+                            Regrade requested
+                          </span>
+                        )}
+                        <div className="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5 text-xs">
+                          {s.project && (
+                            <a
+                              href={`/learn/project/${s.project.id}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-primary hover:underline"
+                            >
+                              View project
+                            </a>
+                          )}
+                          {s.attachmentUrl && (
+                            <a
+                              href={s.attachmentUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-primary hover:underline"
+                            >
+                              {s.attachmentName || "Attachment"}
+                            </a>
+                          )}
+                        </div>
+                        {s.learnerSummary && (
+                          <p className="mt-1 max-w-md text-xs text-muted-foreground line-clamp-2" title={s.learnerSummary}>
+                            {s.learnerSummary}
+                          </p>
+                        )}
+                      </div>
                     </td>
                     <td className="p-3 text-muted-foreground">{s.status}</td>
                     <td className="p-3 text-muted-foreground">
